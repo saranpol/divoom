@@ -1,0 +1,23 @@
+{
+  "name": "divoom-btc-gate",
+  "version": "1.0.0",
+  "description": "Bitcoin price ticker for the Divoom Times Gate: one giant digit per screen, plus block, fee, hashrate and node stats",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "push": "node src/cli/push.js",
+    "render": "node src/cli/render.js",
+    "probe": "node src/cli/probe.js",
+    "fake-gate": "node src/cli/fake-gate.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["bitcoin", "divoom", "times-gate", "mempool", "ticker"],
+  "license": "MIT",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "gifenc": "^1.0.3"
+  }
+}
