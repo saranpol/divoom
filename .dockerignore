@@ -1,7 +1,12 @@
 node_modules
 out
 docs
+dist
+test
 .env
+settings.json
+data
 .git
+.github
 .claude
 *.log

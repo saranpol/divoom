@@ -3,3 +3,6 @@ out/
 .env
 .claude/
 *.log
+dist/
+settings.json
+data/

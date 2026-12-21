@@ -1,247 +1,205 @@
 # ₿ Times Gate · Bitcoin
 
 ราคา Bitcoin บน **Divoom Times Gate** จอละหลัก ตัวเลขใหญ่เต็มจอ มองจากอีกฝั่งห้องก็อ่านออก
-ส่วนบนและล่างของแต่ละจอแสดงข้อมูลที่ bitcoiner อยากดู: block, fee, hashrate, difficulty, node, halving
+มี **CDC ActionZone** (ของ อ.ตั๊ม / ลุงโฉลก Chaloke.com) บอกว่าตอนนี้ **เขียวหรือแดง**
+และทุกๆ สองสามนาทีจะสลับเป็น **กราฟแท่งเทียนยาวเต็ม 5 จอ** แล้วกลับมาที่ราคา
+
+ฟรี โอเพนซอร์ส ไม่มีบัญชี ไม่มีค่าบริการ ไม่ต้องพึ่ง server ของใคร รันบนเครื่องในบ้านคุณเองทั้งหมด
 
 ![screens](docs/screens.png)
 
-| เอฟเฟกต์ | |
-|---|---|
-| ตัวเลขเปลี่ยน: หมุนแบบ odometer แฟลชเขียว (ขึ้น) / แดง (ลง) | ![roll](docs/fx-roll-up.gif) |
-| เจอ block ใหม่: แฟลช + วงคลื่น + "NEW BLOCK!" | ![block](docs/fx-new-block.gif) |
-
-## แต่ละจอแสดงอะไร
-
-| จอ | ตัวเลขใหญ่ | หัวจอ | ท้ายจอ (สลับ 3 หน้า) | แถบล่าง |
-|---|---|---|---|---|
-| 1 | หลักหมื่น (มี `$`) | ● LIVE · BTC/USD | 24H ▲▼ % · sats/$ (Moscow time) · High/Low 24h | ราคาตอนนี้อยู่ตรงไหนในช่วง 24h |
-| 2 | หลักพัน (มี `,`) | BLOCK + ความสูง | กี่นาทีที่แล้ว · pool ที่ขุด · จำนวน tx | เวลาจาก block ล่าสุด เทียบ 10 นาที |
-| 3 | หลักร้อย | FEE sat/vB (สีตามระดับ fee) | High/Med/Low fee · tx ใน mempool · vMB ≈ กี่ block | block ใน mempool ที่รอขุด |
-| 4 | หลักสิบ | HASH EH/s | difficulty adjustment ▲▼ % · อีกกี่ block · epoch % | ความคืบหน้า epoch |
-| 5 | หลักหน่วย | NODES (bitnodes) | halving อีกกี่วัน · Lightning nodes · block subsidy | ความคืบหน้าสู่ halving |
-
-ถ้าราคาเกิน $100,000 สองหลักแรกจะอยู่รวมกันในจอแรก (เช่น `10` `4` `6` `2` `4`)
-
-ทุกจอมีแอนิเมชันวนตลอด: ประกายแสงวิ่งผ่านตัวเลขไล่จากซ้ายไปขวา, glow หายใจ, ไอคอนขยับ, ข้อมูลท้ายจอเลื่อนสลับหน้า
-
-ข้อมูลมาจาก [mempool.space](https://mempool.space), Coinbase (สำรองด้วย Kraken), [bitnodes.io](https://bitnodes.io)
-และถ้ามีโหนดของตัวเอง (Umbrel / Start9) ก็ตั้ง `MEMPOOL_API` ให้ดึงจากโหนดตัวเองได้ เพราะ *don't trust, verify*
-
 ---
 
-## ทำงานยังไง (อ่านก่อน deploy)
+## ติดตั้ง (คนทั่วไป ไม่ต้องเขียนโค้ด)
 
-Times Gate รับคำสั่งผ่าน **HTTP API ในวง LAN เท่านั้น** (`http://<ip>/post`) จาก internet สั่งตรงไม่ได้
-จึงต้องมีเครื่องหนึ่งที่อยู่ Wi-Fi เดียวกับ Divoom คอยส่งภาพให้
+### Windows: ดับเบิลคลิกจบ
 
+1. ไปที่หน้า [**Releases**](https://github.com/saranpol/divoom/releases/latest) แล้วโหลด `BTC-Times-Gate-…-windows-x64.zip`
+2. แตกไฟล์ zip แล้วดับเบิลคลิก **`start.bat`**
+3. เบราว์เซอร์จะเปิดหน้า **Setup** เอง จากนั้น
+   - กด **🔍 ค้นหาอัตโนมัติ** ระบบจะเจอ Times Gate ในบ้าน
+   - ใส่ **LocalToken** (แอป Divoom → เลือก Times Gate → Settings ⚙)
+   - กด **ทดสอบ** แต่ละจอจะขึ้นเลข 0-4 ถ้าลำดับไม่ตรงให้เลือกใหม่
+   - กด **💾 บันทึก** ราคาจะขึ้นจอทันที
+4. อยากให้รันเองทุกครั้งที่เปิดคอม: ดับเบิลคลิก `autostart-on.bat`
+
+> ถ้า Windows ถามเรื่อง Firewall ให้กด Allow (ใช้แค่ในวง LAN บ้าน)
+
+### Raspberry Pi / NAS / Linux / Mac: Docker คำสั่งเดียว
+
+```bash
+docker run -d --name btc-gate --restart unless-stopped \
+  -p 8080:8080 -v btc-gate:/data ghcr.io/saranpol/divoom:latest
 ```
-mempool.space / Coinbase / bitnodes
-            │
-            ▼
-   ┌──────────────────┐   Draw/SendHttpGif (JPEG ทีละเฟรม)   ┌──────────────┐
-   │  btc-times-gate  │ ───────────────────────────────────▶ │  Times Gate  │
-   │  (PC / Pi / NAS) │                                      │   5 จอ        │
-   └──────────────────┘                                      └──────────────┘
-            │
-            └──▶ หน้าเว็บ preview  http://<เครื่องนี้>:8080
-```
 
-- **ทำให้ Divoom แสดงราคา** → รันบนเครื่องในบ้าน (PC ที่เปิดทิ้งไว้, Raspberry Pi, NAS) ดู [วิธีที่ 1](#วิธีที่-1-รันในบ้าน-ให้-divoom-แสดงผล-แนะนำ)
-- **เปิดหน้าเว็บให้คนอื่นดูได้ (public)** → deploy ขึ้น cloud ดู [วิธีที่ 2](#วิธีที่-2-deploy-เป็น-public-web)
-- ทำทั้งสองอย่างพร้อมกันได้: cloud ไว้โชว์หน้าเว็บ เครื่องในบ้านไว้ส่งเข้า Divoom
+แล้วเปิด `http://<IP ของเครื่องนั้น>:8080/setup` ตั้งค่าเหมือนข้างบน
+(รองรับ x64, Raspberry Pi 3/4/5 แบบ arm64 และ armv7)
 
----
-
-## เริ่มต้นเร็ว (Windows)
-
-ต้องมี [Node.js 20+](https://nodejs.org)
+### นักพัฒนา
 
 ```powershell
 git clone https://github.com/saranpol/divoom.git
 ```
 
 ```powershell
-cd divoom; npm install
+cd divoom; npm install; npm start
 ```
 
-ดูหน้าตาบนเว็บก่อน (ยังไม่ต้องมี Divoom):
-
-```powershell
-npm start
-```
-
-แล้วเปิด http://localhost:8080 กดปุ่ม ▲ ▼ ⛏ ใต้จอเพื่อดูเอฟเฟกต์
-
-### ต่อกับ Times Gate
-
-1. **หา IP ของ Divoom:** แอป Divoom → อุปกรณ์ → Settings → Device info (หรือดูใน router) แนะนำให้ล็อก IP ไว้ใน router (DHCP reservation)
-2. **หา LocalToken:** แอป Divoom → Settings ของอุปกรณ์ จะมีตัวเลข LocalToken (firmware บางรุ่นไม่ต้องใช้)
-3. สร้างไฟล์ `.env`:
-
-```powershell
-Copy-Item .env.example .env; notepad .env
-```
-
-ใส่อย่างน้อย `DIVOOM_IP=` และ `DIVOOM_TOKEN=`
-
-4. **ทดสอบการเชื่อมต่อ + ลำดับจอ:**
-
-```powershell
-npm run probe
-```
-
-แต่ละจอจะขึ้นเลข 0-4 ถ้าเรียงจากซ้ายไปขวาไม่ใช่ `0 1 2 3 4` ให้ใส่ตามที่เห็นใน `SCREEN_ORDER` เช่น `SCREEN_ORDER=4,3,2,1,0`
-
-5. **รันจริง:**
-
-```powershell
-npm start
-```
-
-จะส่งภาพเข้า Divoom ทุก 15 วินาที (เฉพาะจอที่เปลี่ยน) และเปิดหน้าเว็บที่ :8080 ไปด้วย
-ถ้าไม่ต้องการหน้าเว็บ ใช้ `npm run push` แทน
-
-> **Times Gate รุ่น HW 402** ใช้ `DIVOOM_PORT=9000` และ `DIVOOM_PATH=/divoom_api`
+แล้วเปิด http://localhost:8080/setup
 
 ---
 
-## วิธีที่ 1: รันในบ้าน ให้ Divoom แสดงผล (แนะนำ)
+## แต่ละจอแสดงอะไร
 
-เลือกอย่างใดอย่างหนึ่ง
+| จอ | ตัวเลขใหญ่ | หัวจอ | ท้ายจอ (สลับ 3 หน้า) | แถบล่าง |
+|---|---|---|---|---|
+| 1 | หลักแรก + `$` | **CDC 1D** เขียว/แดง/… | 24h ▲▼ % · **CDC 1W** · sats/$ | ราคาอยู่ตรงไหนในช่วง 24h |
+| 2 | หลักที่ 2 | BLOCK + ความสูง | กี่นาทีที่แล้ว · pool ที่ขุด · จำนวน tx | เวลาจาก block ล่าสุด เทียบ 10 นาที |
+| 3 | หลักที่ 3 | FEE sat/vB (สีตามระดับ fee) | High/Med/Low · tx ใน mempool · vMB | block ใน mempool ที่รอขุด |
+| 4 | หลักที่ 4 | HASH EH/s | difficulty adjustment · อีกกี่ block · epoch % | ความคืบหน้า epoch |
+| 5 | หลักที่ 5 + k/M | NODES (bitnodes) | halving อีกกี่วัน · Lightning nodes · subsidy | ความคืบหน้าสู่ halving |
 
-### A. Docker (Raspberry Pi / NAS / Linux / Windows)
+**แถบสีบนสุดของทั้ง 5 จอ** คือสี CDC ActionZone รายวัน มองไกลๆ ก็รู้ทันทีว่าตอนนี้เขียวหรือแดง
 
-image รองรับ x64, arm64 (Pi 4/5) และ armv7
+### ราคาเกินแสน เกินล้าน
 
-```bash
-docker build -t btc-times-gate .
-docker run -d --name btc-gate --restart unless-stopped \
-  --env-file .env -p 8080:8080 btc-times-gate
-```
+แสดงเป็นตัวเลข 5 หลักเสมอ (ตัดเศษทิ้ง ไม่ปัดขึ้น) ทศนิยมกับหน่วย `k` `M` `B` เป็นตัวเล็กๆ ที่มุมจอ
 
-ดู log: `docker logs -f btc-gate` จะเห็นบรรทัดแบบ `[gate] $46262 #980991 fee 1 -> screens 3,4`
+| ราคา | บนจอ |
+|---|---|
+| $46,262 | `4` `6,` `2` `6` `2` |
+| $123,456 | `1` `2` `3.` `4` `5k` |
+| $1,234,567 | `1.` `2` `3` `4` `5M` |
+| $12,345,678 | `1` `2.` `3` `4` `5M` |
 
-### B. Windows PC ที่เปิดทิ้งไว้ (pm2)
+![formats](docs/formats.png)
 
-```powershell
-npm install -g pm2 pm2-windows-startup
-```
+### CDC ActionZone + กราฟ 5 จอ
 
-```powershell
-pm2 start src/server.js --name btc-gate; pm2 save; pm2-startup install
-```
+ทุก `CHART_EVERY` วินาที (ค่าเริ่มต้น 5 นาที) ทั้ง 5 จอจะสลับเป็นกราฟรายวันย้อนหลัง 90 วัน นาน 20 วิ แล้วกลับมาที่ราคา
 
-### C. Raspberry Pi แบบไม่ใช้ Docker (systemd)
+- แท่งเทียนระบายสีตามโซน CDC แบบเดียวกับบน TradingView
+- เส้น EMA 12 (แดง) และ EMA 26 (น้ำเงิน) พร้อมแถบสีระหว่างเส้น
+- ▲ จุดซื้อ (แท่งเขียวแรก) ▼ จุดขาย (แท่งแดงแรก)
+- ป้ายโซนปัจจุบัน เช่น `RED SELL` และอยู่โซนนี้มากี่วัน
+- กราฟวาดไล่จากซ้ายไปขวาทีละจอ มีแสงกวาด และจุดราคาล่าสุดเต้นตลอด
 
-```bash
-sudo tee /etc/systemd/system/btc-gate.service >/dev/null <<EOF
-[Unit]
-Description=BTC Times Gate
-After=network-online.target
-[Service]
-WorkingDirectory=$PWD
-ExecStart=$(which node) src/server.js
-Restart=always
-User=$USER
-[Install]
-WantedBy=multi-user.target
-EOF
-sudo systemctl enable --now btc-gate
-```
+![chart](docs/chart.png)
 
----
+สูตรตรงกับ [CDC ActionZone V3 2020](https://www.tradingview.com/script/rGpAOoLi-CDC-ActionZone-V3-2020/) (open source): EMA12/EMA26 ของราคาปิด
 
-## วิธีที่ 2: Deploy เป็น public web
+| สี | เงื่อนไข | ความหมาย |
+|---|---|---|
+| 🟢 เขียว | EMA12 > EMA26 และราคา > EMA12 | Buy |
+| 🟡 เหลือง | EMA12 > EMA26, EMA26 < ราคา < EMA12 | Pre-sell 1 |
+| 🟠 ส้ม | EMA12 > EMA26, ราคา < ทั้งสองเส้น | Pre-sell 2 |
+| 🔴 แดง | EMA12 < EMA26 และราคา < EMA12 | Sell |
+| 🩵 ฟ้า | EMA12 < EMA26, EMA12 < ราคา < EMA26 | Pre-buy 1 |
+| 🔵 น้ำเงิน | EMA12 < EMA26, ราคา > ทั้งสองเส้น | Pre-buy 2 |
 
-ขึ้น cloud ได้หน้าเว็บ preview แบบ live ที่ใครก็เปิดดูได้ พร้อม GIF ของแต่ละจอที่ `/gif/0.gif` ถึง `/gif/4.gif`
-(cloud ส่งเข้า Divoom ในบ้านโดยตรงไม่ได้ ดูหัวข้อถัดไป)
+แท่งของวันนี้ใช้ราคาล่าสุด (ยังไม่ปิดแท่ง) เหมือนที่เห็นบน TradingView แบบ realtime
+*ไม่ใช่คำแนะนำการลงทุน*
 
-### Render (ฟรี, คลิกเดียว)
+### ลูกเล่นอื่นๆ
 
-1. push repo นี้ขึ้น GitHub
-2. ไปที่ https://render.com/deploy?repo=https://github.com/saranpol/divoom
-3. Render อ่าน `render.yaml` แล้ว build จาก `Dockerfile` ให้เอง ได้ URL แบบ `https://btc-times-gate.onrender.com`
+| เอฟเฟกต์ | |
+|---|---|
+| ตัวเลขเปลี่ยน: หมุนแบบ odometer แฟลชเขียว (ขึ้น) / แดง (ลง) | ![roll](docs/fx-roll-up.gif) |
+| เจอ block ใหม่: แฟลช + วงคลื่น + "NEW BLOCK!" | ![block](docs/fx-new-block.gif) |
 
-(แพ็กเกจฟรีจะหลับเมื่อไม่มีคนเข้า เปิดครั้งแรกรอราว 30-60 วินาที)
-
-### Google Cloud Run
-
-```bash
-gcloud run deploy btc-times-gate --source . --region asia-southeast1 \
-  --allow-unauthenticated --port 8080 --min-instances 0
-```
-
-### Fly.io
-
-```bash
-fly launch --no-deploy --internal-port 8080 && fly deploy
-```
-
-### ให้ Divoom แสดงผลเมื่อ deploy บน cloud แล้ว
-
-Divoom รับคำสั่งจาก LAN เท่านั้น จึงยังต้องมีเครื่องในบ้านหนึ่งเครื่อง เลือกได้ 2 แบบ
-
-1. **(แนะนำ) รัน pusher ในบ้าน** ตามวิธีที่ 1 โดยใช้ `npm run push` ก็พอ เครื่องในบ้านจะ render และส่งภาพเอง
-   หน้าเว็บบน cloud กับ Divoom จะแสดงเหมือนกันเพราะใช้โค้ดเดียวกัน
-2. **URL mode:** เครื่องในบ้านแค่สั่ง `Device/PlayGif` ให้ Divoom ไปโหลด GIF จาก server เอง เครื่องในบ้านแทบไม่ต้องทำงาน
-
-   ```env
-   DIVOOM_MODE=url
-   PUBLIC_URL=http://<server ที่ Divoom เข้าถึงได้>:8080
-   ```
-
-   หมายเหตุ: firmware ของ Divoom อาจโหลดจาก `https://` ไม่ได้ และ GIF แต่ละไฟล์ใหญ่ราว 250 KB
-   ถ้าใช้ไม่ได้ให้ชี้ `PUBLIC_URL` ไปที่เครื่องในบ้านเป็น `http://` หรือกลับไปใช้ `frames` mode
-
-> ไม่แนะนำให้ port-forward Divoom ออก internet เพราะ API ของมันไม่มีการป้องกันที่ดีพอ
+นอกจากนี้ยังมีประกายแสงวิ่งผ่านตัวเลขไล่ซ้ายไปขวา, glow หายใจ, ไอคอนขยับ และข้อมูลท้ายจอที่เลื่อนสลับหน้า
 
 ---
 
-## ตั้งค่า (`.env`)
+## ออกแบบให้ใช้ได้ตลอดไป
+
+โปรเจกต์นี้ตั้งใจให้ทำงานต่อได้เองแม้ไม่มีคนดูแล
+
+- **ไม่มี server กลาง:** ทุกเครื่องรันเองในบ้าน ไม่มีบัญชี ไม่มี API key ไม่มีค่ารายเดือน
+- **ข้อมูลมีสำรองทุกตัว:** ราคา Coinbase → Kraken → Bitstamp → mempool, ข้อมูล chain mempool.space → Blockstream, แท่งเทียน Kraken → Bitstamp → Coinbase ถ้าแหล่งไหนล่ม จะสลับไปตัวถัดไปเอง
+- **Don't trust, verify:** ตั้ง `MEMPOOL_API` ให้ชี้ไปที่ mempool ของโหนดตัวเองได้ (Umbrel / Start9 / myNode)
+- **ไฟล์ติดตั้งเก็บถาวรบน GitHub:** Windows zip ใน Releases และ Docker image บน GHCR ทั้งสองแบบ build อัตโนมัติด้วย GitHub Actions
+- **CI ตรวจทุกสัปดาห์:** ทดสอบสูตรและเรนเดอร์จากข้อมูลจริง ถ้า API ข้างนอกเปลี่ยนจะรู้ทันที
+- **MIT license:** fork ต่อ แก้ไข หรือแจกต่อได้เลย ถ้า repo นี้หายไป สำเนาที่ใครก็ได้ fork ไว้ก็ใช้แทนได้ทันที
+- **การค้นหาอัตโนมัติพึ่ง cloud ของ Divoom** ถ้าบริการนั้นปิด ก็ยังพิมพ์ IP เองได้ (ดูใน router)
+
+---
+
+## Deploy เป็น public web (ไม่บังคับ)
+
+ใช้ทำหน้าเว็บ live ให้คนอื่นดู (หน้าเดียวกับ http://localhost:8080) โดย cloud ส่งเข้า Divoom ในบ้านใครไม่ได้
+Divoom ยังต้องมีเครื่องในบ้านคอยส่งภาพตามวิธีติดตั้งด้านบน
+
+- **Render (ฟรี):** https://render.com/deploy?repo=https://github.com/saranpol/divoom (อ่าน `render.yaml` และปิดหน้า setup ให้อัตโนมัติ)
+- **Google Cloud Run:**
+  ```bash
+  gcloud run deploy btc-times-gate --source . --region asia-southeast1 --allow-unauthenticated --set-env-vars SETUP=off
+  ```
+
+---
+
+## ตั้งค่าเพิ่มเติม
+
+ตั้งได้ทั้งในหน้า `/setup` หรือผ่าน environment variable / ไฟล์ `.env` (ดู [.env.example](.env.example))
+ค่าที่บันทึกจากหน้า setup จะเก็บใน `settings.json` และมีลำดับความสำคัญสูงกว่า env
 
 | ตัวแปร | ค่าเริ่มต้น | ความหมาย |
 |---|---|---|
-| `DIVOOM_IP` | | IP ของ Times Gate (ไม่ใส่ = โหมดเว็บอย่างเดียว) |
-| `DIVOOM_TOKEN` | | LocalToken จากแอป Divoom |
+| `DIVOOM_IP` / `DIVOOM_TOKEN` | | IP และ LocalToken ของ Times Gate |
 | `DIVOOM_PORT` / `DIVOOM_PATH` | `80` / `/post` | HW 402: `9000` / `/divoom_api` |
 | `SCREEN_ORDER` | `0,1,2,3,4` | LCD index ของแต่ละจอจากซ้ายไปขวา |
 | `DIVOOM_BRIGHTNESS` | | 0-100 |
-| `DIVOOM_MODE` | `frames` | `frames` หรือ `url` |
+| `CHART_EVERY` / `CHART_SECONDS` / `CHART_DAYS` | `300` / `20` / `90` | กราฟทุกกี่วินาที (0 = ปิด), โชว์นานเท่าไร, ย้อนหลังกี่วัน |
 | `PUSH_INTERVAL` | `15` | ตรวจข้อมูลใหม่ทุกกี่วินาที |
-| `INFO_REFRESH` | `60` | ถ้าตัวเลขใหญ่ไม่เปลี่ยน (เปลี่ยนแค่ตัวหนังสือเล็ก) จะส่งซ้ำห่างกันอย่างน้อยกี่วินาที |
-| `FRAMES` / `FRAME_MS` | `40` / `150` | จำนวนเฟรมต่อลูป (สูงสุด 59) และความเร็ว |
+| `INFO_REFRESH` | `60` | ถ้าเปลี่ยนแค่ตัวหนังสือเล็ก จะส่งซ้ำห่างกันอย่างน้อยกี่วินาที |
+| `FRAMES` / `FRAME_MS` | `40` / `150` | เฟรมต่อลูป (สูงสุด 59) และความเร็ว |
 | `TRANSITIONS` | `on` | เอฟเฟกต์หมุนตัวเลข + block ใหม่ |
-| `PORT` | `8080` | พอร์ตหน้าเว็บ |
-| `PUBLIC_URL` | | ใช้กับ URL mode |
-| `MEMPOOL_API` | `https://mempool.space/api` | ชี้ไป mempool ของโหนดตัวเองได้ เช่น `http://umbrel.local:3006/api` |
+| `MEMPOOL_API` | `https://mempool.space/api` | ชี้ไปโหนดตัวเองได้ เช่น `http://umbrel.local:3006/api` |
+| `DIVOOM_MODE` / `PUBLIC_URL` | `frames` | `url` = ให้ Divoom โหลด GIF จาก `PUBLIC_URL` เอง (ทดลอง) |
+| `PORT` / `DATA_DIR` / `SETUP` | `8080` / โฟลเดอร์แอป / `on` | พอร์ตเว็บ, ที่เก็บ settings, ปิดหน้า setup (`off`) |
 
-## คำสั่งที่มี
+## คำสั่ง
 
 | คำสั่ง | ทำอะไร |
 |---|---|
-| `npm start` | หน้าเว็บ + ส่งเข้า Divoom (ถ้าตั้ง `DIVOOM_IP`) |
-| `npm run push` | ส่งเข้า Divoom อย่างเดียว (`-- --once` = ส่งครั้งเดียวแล้วจบ) |
-| `npm run probe` | ทดสอบการเชื่อมต่อ + แสดงเลข LCD บนแต่ละจอ |
-| `npm run render` | เรนเดอร์ทุกจอเป็น GIF/PNG ลง `out/` (`-- --price 104624` ลองราคาสมมติ) |
+| `npm start` | หน้าเว็บ + หน้า setup + ส่งเข้า Divoom |
+| `npm run push` | ส่งเข้า Divoom อย่างเดียว (`-- --once` = ครั้งเดียว) |
+| `npm run probe` | ค้นหา Divoom + ทดสอบ + แสดงเลข LCD บนจอ |
+| `npm run render` | เรนเดอร์ทุกจอ กราฟ และตัวอย่างราคาแบบต่างๆ ลง `out/` |
 | `npm run fake-gate` | Times Gate จำลองไว้ทดสอบโดยไม่มีเครื่องจริง |
+| `npm test` | ทดสอบสูตร CDC และการจัดตัวเลข |
 
 ## แก้ปัญหา
 
-- **จอค้างที่ "loading"**: PicID ต้องเพิ่มขึ้นเรื่อยๆ โปรแกรม reset ให้ตอนเริ่มและเมื่อเกิด error อยู่แล้ว ลองรีสตาร์ทโปรแกรม
-- **`DeviceToken is err`**: ใส่ `DIVOOM_TOKEN` ให้ถูก (ตัวเลขล้วน)
-- **ส่งแล้วจอไม่เปลี่ยน / ช้า / Divoom รีบูต**: ลดภาระด้วย `FRAMES=24`, `PUSH_INTERVAL=30` หรือ `TRANSITIONS=off`
-- **จอสลับตำแหน่ง**: รัน `npm run probe` แล้วตั้ง `SCREEN_ORDER`
+- **ค้นหาไม่เจอ:** คอมต้องอยู่ Wi-Fi เดียวกับ Divoom ถ้ายังไม่เจอ ให้ดู IP ในแอป Divoom หรือใน router แล้วพิมพ์เอง
+- **`DeviceToken is err`:** LocalToken ผิด ต้องเป็นตัวเลขล้วน
+- **จอค้างที่ "loading":** ปิดแล้วเปิดโปรแกรมใหม่ (โปรแกรมจะ reset ลำดับภาพให้เอง)
+- **Divoom ช้า หรือรีบูตเอง:** ลดภาระด้วย `FRAMES=24`, `PUSH_INTERVAL=30`, `TRANSITIONS=off` หรือยืดเวลา `CHART_EVERY`
+- **จอสลับตำแหน่ง:** หน้า setup → ทดสอบ → เลือกลำดับจอใหม่
+
+## สำหรับผู้ดูแล: ออกเวอร์ชันใหม่
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0
+```
+
+GitHub Actions จะ build Windows zip ขึ้น Releases และ Docker image ขึ้น `ghcr.io/saranpol/divoom` ให้เอง
+(ครั้งแรกต้องเข้าไปตั้ง package บน GitHub เป็น **Public** หนึ่งครั้ง: Packages → divoom → Package settings → Change visibility)
 
 ## โครงสร้างโค้ด
 
 ```
-src/data.js            ดึงข้อมูล (ราคา, mempool, difficulty, hashrate, nodes) แต่ละแหล่งมีรอบ refresh ของตัวเอง
-src/render/screens.js  แปลงข้อมูลเป็น "spec" ของแต่ละจอ (ข้อความ, สี, แถบ)
-src/render/draw.js     วาดเฟรม 128×128 ด้วย canvas
-src/render/animate.js  สร้างลูปแอนิเมชัน, roll, new block และเข้ารหัส JPEG/GIF
-src/divoom.js          client สำหรับ Times Gate local API
-src/pusher.js          ส่งเฉพาะจอที่เปลี่ยน + เอฟเฟกต์
-src/server.js          หน้าเว็บ preview + /api/state + /gif/*
+src/data.js            ดึงข้อมูลจากหลายแหล่ง (มีสำรอง) + แท่งเทียนรายวัน/รายสัปดาห์
+src/cdc.js             CDC ActionZone V3 (EMA12/26, โซนสี, สัญญาณซื้อขาย)
+src/render/screens.js  แปลงข้อมูลเป็น spec ของแต่ละจอ + จัดราคาเป็น 5 หลัก (k/M/B)
+src/render/draw.js     วาดเฟรม 128×128
+src/render/chart.js    กราฟพาโนรามา 640×128 แบ่งเป็น 5 จอ
+src/render/animate.js  ลูปแอนิเมชัน, roll, new block, เข้ารหัส JPEG/GIF
+src/divoom.js          client ของ Times Gate local API
+src/pusher.js          ส่งเฉพาะจอที่เปลี่ยน + สลับโหมดกราฟ
+src/server.js          หน้า preview, หน้า setup, /api, /gif, /chart
+packaging/             ตัวสร้าง Windows zip + ไฟล์ .bat
 ```
 
 ฟอนต์: [Anton](https://github.com/googlefonts/AntonFont) และ [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License)
+CDC ActionZone: แนวคิดจาก [Chaloke.com](https://www.chaloke.com) และ script โดย [piriya33](https://www.tradingview.com/u/piriya33/)

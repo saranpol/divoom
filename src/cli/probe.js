@@ -1,34 +1,29 @@
-// Check the connection to the gate and show which LCD index is which physical screen.
+// Find the gate, check the connection and show which LCD index is which physical screen.
 //   npm run probe
-import { createCanvas } from '@napi-rs/canvas';
 import { config } from '../config.js';
 import { TimesGate } from '../divoom.js';
-import '../render/draw.js'; // registers fonts
+import { discover, showLcdNumbers } from '../identify.js';
+
+try {
+  const found = await discover();
+  console.log(found.length ? 'Divoom devices on this network:' : 'No Divoom device found via Divoom cloud discovery.');
+  for (const d of found) console.log(`  ${d.name}  ${d.ip}  (hardware ${d.hardware})`);
+} catch (e) {
+  console.log(`discovery unavailable: ${e.message}`);
+}
+
+if (!config.divoom.ip) {
+  console.log('\nSet DIVOOM_IP (and DIVOOM_TOKEN) in .env or on the /setup page, then run this again.');
+  process.exit(0);
+}
 
 const gate = new TimesGate(config.divoom);
-console.log(`POST ${gate.url}`);
-
+console.log(`\nPOST ${gate.url}`);
 try {
   const info = await gate.post({ Command: 'Channel/GetAllConf' });
   console.log('device answered:', JSON.stringify(info).slice(0, 300));
 } catch (e) {
-  console.log(`GetAllConf: ${e.message} (not fatal, continuing)`);
+  console.log(`GetAllConf: ${e.message}`);
 }
-
-await gate.resetGifId();
-for (let lcd = 0; lcd < 5; lcd++) {
-  const c = createCanvas(128, 128);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#F7931A';
-  ctx.textAlign = 'center';
-  ctx.font = '90px Anton';
-  ctx.fillText(String(lcd), 64, 100);
-  ctx.font = '12px JBM';
-  ctx.fillStyle = '#fff';
-  ctx.fillText(`LCD ${lcd}`, 64, 120);
-  await gate.sendAnimation(lcd, [c.encodeSync('jpeg', 92)], 1000);
-  console.log(`LCD ${lcd} ok`);
-}
+await showLcdNumbers(gate);
 console.log('\nRead the numbers left to right and put them in SCREEN_ORDER, e.g. SCREEN_ORDER=0,1,2,3,4');

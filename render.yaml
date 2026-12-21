@@ -1,4 +1,5 @@
-# One-click public deploy on Render: https://render.com/deploy?repo=https://github.com/saranpol/divoom
+# Public web preview on Render: https://render.com/deploy?repo=https://github.com/saranpol/divoom
+# (A cloud server can't reach a Divoom inside someone's home, so the setup page is turned off here.)
 services:
   - type: web
     name: btc-times-gate
@@ -8,3 +9,5 @@ services:
     envVars:
       - key: PORT
         value: "8080"
+      - key: SETUP
+        value: "off"

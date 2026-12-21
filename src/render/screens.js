@@ -1,5 +1,6 @@
 // Turns a data snapshot into five declarative screen specs (pure data, no drawing).
 // A spec's JSON doubles as its cache key: if the key is unchanged, the screen is not re-sent.
+import { ZONES } from '../cdc.js';
 import { fmtInt, fmtCompact, fmtHashrate, fmtAgo, fmtDays, fmtPct, fmtFee } from './format.js';
 
 export const C = {
@@ -20,22 +21,37 @@ const feeColor = (f) => (f == null ? C.gray : f <= 5 ? C.green : f <= 20 ? C.amb
 const changeColor = (p) => (p == null ? C.gray : p >= 0 ? C.green : C.red);
 const arrow = (p) => (p == null ? null : p >= 0 ? 'up' : 'down');
 
-/** Split the price into 5 screen slots. Extra leading digits share screen 0. */
-export function priceDigits(price) {
-  if (price == null) return { slots: ['-', '-', '-', '-', '-'], commaSlot: -1 };
-  const s = String(Math.floor(price));
-  let slots;
-  if (s.length >= 5) slots = [s.slice(0, s.length - 4), ...s.slice(-4)];
-  else slots = [...'$'.padEnd(5 - s.length, ' '), ...s].slice(0, 5); // < $10k: lead with "$"
-  // Thousands separator follows slot 1: slots 2-4 always hold the last three digits.
-  return { slots, commaSlot: s.length >= 4 ? 1 : -1 };
+/**
+ * Lay the price out over 5 screens, always as 5 significant digits (truncated, never rounded up):
+ *   $46,262      -> 4 6 , 2 6 2          (comma after screen 2)
+ *   $123,456     -> 1 2 3 . 4 5 k        (dot after screen 3, small "k" on screen 5)
+ *   $1,234,567   -> 1 . 2 3 4 5 M
+ *   $12,345,678  -> 1 2 . 3 4 5 M   ... and B for billions
+ *   $9,876.54    -> 9 , 8 7 6 . 5
+ * marks[i] is the separator drawn at the bottom-right of screen i (',' or '.').
+ */
+export function priceSlots(price) {
+  const blank = { slots: ['-', '-', '-', '-', '-'], marks: [null, null, null, null, null], suffix: '' };
+  if (price == null || !(price > 0)) return blank;
+  // [from, divisor, suffix]: "k" only kicks in at 6 digits so $10k-$99k stays a plain number
+  const units = [[1e9, 1e9, 'B'], [1e6, 1e6, 'M'], [1e5, 1e3, 'k']];
+  const [, div, suffix] = units.find(([from]) => price >= from) ?? [0, 1, ''];
+  const v = price / div;
+  const intDigits = Math.max(1, Math.floor(Math.log10(v)) + 1);
+  if (intDigits > 5) return blank; // > $99,999B: we'll cross that bridge then
+  const decimals = 5 - intDigits;
+  const digits = String(Math.floor(v * 10 ** decimals + 1e-7)).padStart(5, '0').slice(0, 5);
+  const marks = [null, null, null, null, null];
+  if (decimals > 0) marks[intDigits - 1] = '.';
+  if (!suffix && intDigits >= 4) marks[intDigits - 4] = ',';
+  return { slots: [...digits], marks, suffix };
 }
 
 const seg = (t, c = C.white) => ({ t, c });
 const tri = (dir, c) => (dir ? { tri: dir, c } : { t: '', c });
 
 export function buildScreens(st) {
-  const { slots, commaSlot } = priceDigits(st.price);
+  const { slots, marks, suffix } = priceSlots(st.price);
   const ch = st.change24h;
   const fees = st.fees ?? {};
   const diff = st.difficulty ?? {};
@@ -51,18 +67,22 @@ export function buildScreens(st) {
   const q = (x, steps = 40) => Math.round(x * steps) / steps;
   const blockBar = since == null ? null : q(Math.min(1, since / 600), 20);
 
+  // CDC ActionZone: daily zone drives the header of screen 1 and the color strip on top of all 5.
+  const d1 = ZONES[st.cdc?.d1?.zone ?? 'none'];
+  const w1 = ZONES[st.cdc?.w1?.zone ?? 'none'];
+
   const screens = [
     {
       id: 'price',
       icon: 'live',
-      iconColor: changeColor(ch),
-      label: 'LIVE',
-      value: 'BTC/USD',
-      valueColor: C.gray,
+      iconColor: d1.color,
+      label: 'CDC 1D',
+      value: d1.label,
+      valueColor: d1.color,
       pages: [
         [seg('24H ', C.gray), tri(arrow(ch), changeColor(ch)), seg(` ${fmtPct(ch)}`, changeColor(ch))],
+        [seg('CDC 1W ', C.gray), { dot: w1.color }, seg(` ${w1.label}`, w1.color)],
         [seg(fmtInt(st.satsPerDollar), C.gold), seg(' SATS/$', C.gray)],
-        [seg('H ', C.gray), seg(fmtCompact(st.high24h)), seg('  L ', C.gray), seg(fmtCompact(st.low24h))],
       ],
       bar: range == null ? null : { pct: q(range), color: C.orange, marker: true },
     },
@@ -134,8 +154,10 @@ export function buildScreens(st) {
     ...s,
     index: i,
     digit: slots[i],
-    comma: i === commaSlot,
-    dollar: i === 0 && slots[0] !== '$',
+    mark: marks[i],
+    zoneColor: st.cdc?.d1 ? d1.color : null,
+    suffix: i === 4 ? suffix : '',
+    dollar: i === 0,
   }));
 }
 

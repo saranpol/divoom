@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup · ₿ Times Gate</title>
+<style>
+  @font-face { font-family: Anton; src: url('/fonts/Anton-Regular.ttf'); }
+  @font-face { font-family: JBM; src: url('/fonts/JetBrainsMono-Bold.ttf'); }
+  :root { --bg:#07080a; --line:#1d2026; --text:#e8eaed; --muted:#7d8590; --orange:#f7931a; --gold:#ffc46b; --green:#2ee07a; --red:#ff4d5e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background: radial-gradient(900px 400px at 50% -10%, rgba(247,147,26,.12), transparent 60%), var(--bg); color:var(--text); font:14px/1.6 JBM, ui-monospace, monospace; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom: 24px; }
+  h1 { font: 26px Anton, sans-serif; letter-spacing:.04em; margin:0; text-transform: uppercase; }
+  h1 span { color: var(--orange); }
+  a { color: var(--gold); }
+  .lang button { padding:4px 10px; }
+  section { border:1px solid var(--line); border-radius:14px; padding:18px 18px 20px; margin-bottom:16px; background:rgba(255,255,255,.015); }
+  h2 { font: 15px JBM; margin:0 0 4px; color: var(--gold); }
+  h2 b { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--orange); color:#000; font-size:12px; margin-right:8px; }
+  p.hint { color: var(--muted); font-size: 12px; margin: 2px 0 12px; }
+  label { display:block; font-size:12px; color:var(--muted); margin: 10px 0 4px; }
+  input, select { width:100%; background:#0d0f12; border:1px solid #2a2e35; color:var(--text); border-radius:8px; padding:10px 12px; font: 14px JBM; }
+  input:focus, select:focus { outline:none; border-color: var(--orange); }
+  input[type=range] { padding:0; accent-color: var(--orange); }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  button { font: 13px JBM; color: var(--text); background:#15171b; border:1px solid #2a2e35; border-radius:8px; padding:10px 16px; cursor:pointer; }
+  button:hover { border-color: var(--orange); }
+  button.primary { background: var(--orange); color:#000; border-color: var(--orange); font-weight: bold; }
+  .actions { display:flex; gap:10px; flex-wrap: wrap; margin-top: 14px; align-items:center; }
+  .devices { display:grid; gap:8px; margin-top: 10px; }
+  .device { display:flex; justify-content:space-between; align-items:center; border:1px solid #2a2e35; border-radius:10px; padding:10px 12px; cursor:pointer; }
+  .device:hover { border-color: var(--orange); }
+  .msg { font-size: 13px; }
+  .ok { color: var(--green); } .err { color: var(--red); } .muted { color: var(--muted); }
+  .status { display:flex; gap:10px; align-items:center; font-size:13px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .dot.off { background: var(--red); }
+  details summary { cursor:pointer; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .order { display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .order select { text-align:center; }
+  .foot { color: var(--muted); font-size: 12px; text-align:center; margin-top: 28px; }
+  .locked { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span>₿</span> Times Gate · <span data-t="setup">ตั้งค่า</span></h1>
+    <div class="lang"><button data-lang="th">ไทย</button> <button data-lang="en">EN</button></div>
+  </header>
+
+  <div id="locked" class="locked" hidden data-t="locked">หน้าตั้งค่าใช้ได้จากเครื่องในวง LAN เดียวกันเท่านั้น</div>
+
+  <div id="form">
+    <section>
+      <div class="status"><span class="dot" id="dot"></span><span id="status">…</span></div>
+    </section>
+
+    <section>
+      <h2><b>1</b><span data-t="s1">หา Divoom ในบ้าน</span></h2>
+      <p class="hint" data-t="s1h">คอมเครื่องนี้ต้องต่อ Wi-Fi วงเดียวกับ Divoom</p>
+      <button id="find" data-t="find">🔍 ค้นหาอัตโนมัติ</button>
+      <div class="devices" id="devices"></div>
+      <div class="row">
+        <div><label data-t="ip">IP ของ Divoom</label><input id="DIVOOM_IP" placeholder="192.168.1.50"></div>
+        <div><label data-t="token">LocalToken</label><input id="DIVOOM_TOKEN" inputmode="numeric" placeholder="123456"></div>
+      </div>
+      <p class="hint" data-t="tokenh">LocalToken: แอป Divoom → เลือก Times Gate → Settings (ไอคอนเฟือง) → ดูตัวเลข LocalToken</p>
+      <details><summary data-t="adv">ขั้นสูง (Times Gate รุ่น HW 402)</summary>
+        <div class="row">
+          <div><label>Port</label><input id="DIVOOM_PORT" placeholder="80"></div>
+          <div><label>Path</label><input id="DIVOOM_PATH" placeholder="/post"></div>
+        </div>
+      </details>
+      <div class="actions"><button id="test" data-t="test">ทดสอบ: ขึ้นเลขบนทุกจอ</button><span class="msg" id="testMsg"></span></div>
+    </section>
+
+    <section>
+      <h2><b>2</b><span data-t="s2">เรียงจอ</span></h2>
+      <p class="hint" data-t="s2h">หลังกดทดสอบ จะเห็นเลข 0-4 บนจอ ให้เลือกเลขที่เห็นจากซ้ายไปขวา</p>
+      <div class="order" id="order"></div>
+    </section>
+
+    <section>
+      <h2><b>3</b><span data-t="s3">หน้าตาและลูกเล่น</span></h2>
+      <label><span data-t="bright">ความสว่าง</span> <span id="brightVal" class="muted"></span></label>
+      <input type="range" id="DIVOOM_BRIGHTNESS" min="0" max="100" step="5">
+      <div class="row3">
+        <div><label data-t="chartEvery">กราฟ CDC ทุกกี่นาที (0 = ปิด)</label><input id="CHART_EVERY_MIN" inputmode="decimal"></div>
+        <div><label data-t="chartSec">โชว์กราฟกี่วินาที</label><input id="CHART_SECONDS" inputmode="numeric"></div>
+        <div><label data-t="chartDays">กราฟย้อนหลังกี่วัน</label><input id="CHART_DAYS" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label data-t="fx">เอฟเฟกต์ตัวเลขหมุน / block ใหม่</label>
+          <select id="TRANSITIONS"><option value="on">On</option><option value="off">Off</option></select></div>
+        <div><label data-t="interval">อัปเดตทุกกี่วินาที</label><input id="PUSH_INTERVAL" inputmode="numeric"></div>
+      </div>
+      <details><summary data-t="adv2">ขั้นสูง</summary>
+        <div class="row">
+          <div><label data-t="frames">เฟรมต่อลูป (น้อย = เบาเครื่อง, สูงสุด 59)</label><input id="FRAMES" inputmode="numeric"></div>
+          <div><label data-t="info">ส่งข้อมูลเล็กซ้ำไม่ถี่กว่า (วินาที)</label><input id="INFO_REFRESH" inputmode="numeric"></div>
+        </div>
+        <label data-t="mempool">แหล่งข้อมูล mempool (ใส่โหนดตัวเองได้ เช่น Umbrel)</label>
+        <input id="MEMPOOL_API" placeholder="https://mempool.space/api">
+      </details>
+    </section>
+
+    <div class="actions">
+      <button class="primary" id="save" data-t="save">💾 บันทึกและเริ่มแสดงผล</button>
+      <button id="chartNow" data-t="chartNow">📈 โชว์กราฟตอนนี้</button>
+      <a href="/" data-t="preview">ดูหน้า preview →</a>
+      <span class="msg" id="saveMsg"></span>
+    </div>
+  </div>
+
+  <p class="foot" data-t="foot">ทุกอย่างรันบนเครื่องคุณเอง ไม่มีบัญชี ไม่มีค่าบริการ · ข้อมูล: mempool.space, Coinbase/Kraken/Bitstamp, bitnodes.io</p>
+</main>
+
+<script>
+const T = {
+  th: {},
+  en: {
+    setup: 'Setup', locked: 'The setup page only works from the same local network.',
+    s1: 'Find your Divoom', s1h: 'This computer must be on the same Wi-Fi as the Divoom.', find: '🔍 Find automatically',
+    ip: 'Divoom IP', token: 'LocalToken', tokenh: 'LocalToken: Divoom app → your Times Gate → Settings (gear) → LocalToken number.',
+    adv: 'Advanced (Times Gate HW 402)', test: 'Test: show numbers on every screen',
+    s2: 'Screen order', s2h: 'After the test you will see 0-4 on the screens. Pick what you see, left to right.',
+    s3: 'Look & effects', bright: 'Brightness', chartEvery: 'CDC chart every N minutes (0 = off)', chartSec: 'Show chart for (seconds)',
+    chartDays: 'Chart history (days)', fx: 'Digit roll / new-block effects', interval: 'Update every (seconds)', adv2: 'Advanced',
+    frames: 'Frames per loop (fewer = lighter, max 59)', info: 'Min seconds between small-text updates',
+    mempool: 'mempool API (point it at your own node, e.g. Umbrel)', save: '💾 Save and start', chartNow: '📈 Show chart now',
+    preview: 'Open preview →', foot: 'Everything runs on your own computer. No account, no fees. Data: mempool.space, Coinbase/Kraken/Bitstamp, bitnodes.io',
+  },
+};
+const thDefaults = {};
+document.querySelectorAll('[data-t]').forEach((el) => (thDefaults[el.dataset.t] = el.textContent));
+T.th = thDefaults;
+const msgs = {
+  th: { searching: 'กำลังค้นหา…', none: 'ไม่เจอ ลองพิมพ์ IP เอง (ดูได้ในแอป Divoom หรือ router)', testing: 'กำลังส่ง…', tested: '✓ ต่อได้แล้ว ดูเลขบนจอแล้วเลือกลำดับด้านล่าง', saved: '✓ บันทึกแล้ว กำลังส่งขึ้นจอ', needIp: 'ใส่ IP ก่อน',
+    connected: 'เชื่อมต่อ Divoom แล้ว', notConfigured: 'ยังไม่ได้ตั้งค่า Divoom', error: 'ต่อไม่ได้', last: 'ส่งล่าสุด', chart: 'กำลังโชว์กราฟ' },
+  en: { searching: 'Searching…', none: 'Nothing found. Type the IP yourself (Divoom app or your router).', testing: 'Sending…', tested: '✓ Connected. Read the numbers and set the order below.', saved: '✓ Saved. Sending to the gate.', needIp: 'Enter the IP first',
+    connected: 'Divoom connected', notConfigured: 'Divoom not set up yet', error: 'Cannot connect', last: 'last push', chart: 'showing chart' },
+};
+let lang = localStorage.lang || (navigator.language.startsWith('th') ? 'th' : 'en');
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { const v = T[lang][el.dataset.t]; if (v) el.textContent = v; });
+}
+document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => { lang = localStorage.lang = b.dataset.lang; applyLang(); });
+applyLang();
+const M = (k) => msgs[lang][k];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+const fields = ['DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'DIVOOM_BRIGHTNESS', 'CHART_SECONDS', 'CHART_DAYS', 'TRANSITIONS', 'PUSH_INTERVAL', 'FRAMES', 'INFO_REFRESH', 'MEMPOOL_API'];
+
+// screen order selectors
+const orderEl = $('order');
+for (let i = 0; i < 5; i++) {
+  const s = document.createElement('select');
+  for (let v = 0; v < 5; v++) s.add(new Option(String(v), String(v)));
+  orderEl.append(s);
+}
+const orderSelects = [...orderEl.querySelectorAll('select')];
+
+function fill(s) {
+  for (const k of fields) if ($(k)) $(k).value = s[k] ?? '';
+  $('DIVOOM_BRIGHTNESS').value = s.DIVOOM_BRIGHTNESS === '' ? 80 : s.DIVOOM_BRIGHTNESS;
+  $('brightVal').textContent = $('DIVOOM_BRIGHTNESS').value + '%';
+  $('CHART_EVERY_MIN').value = s.CHART_EVERY === '' ? 5 : Number(s.CHART_EVERY) / 60;
+  if (!s.CHART_SECONDS) $('CHART_SECONDS').value = 20;
+  if (!s.CHART_DAYS) $('CHART_DAYS').value = 90;
+  if (!s.PUSH_INTERVAL) $('PUSH_INTERVAL').value = 15;
+  if (!s.TRANSITIONS) $('TRANSITIONS').value = 'on';
+  (s.SCREEN_ORDER || '0,1,2,3,4').split(',').forEach((v, i) => orderSelects[i] && (orderSelects[i].value = v.trim()));
+}
+$('DIVOOM_BRIGHTNESS').oninput = () => ($('brightVal').textContent = $('DIVOOM_BRIGHTNESS').value + '%');
+
+function collect() {
+  const o = {};
+  for (const k of fields) if ($(k)) o[k] = $(k).value.trim();
+  o.CHART_EVERY = String(Math.round(Number($('CHART_EVERY_MIN').value || 0) * 60));
+  o.SCREEN_ORDER = orderSelects.map((s) => s.value).join(',');
+  return o;
+}
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  return r.json();
+}
+
+function showStatus(st, settings) {
+  const dot = $('dot');
+  dot.className = 'dot ' + (st.connected ? 'on' : settings.DIVOOM_IP ? 'off' : '');
+  let text = st.connected ? `${M('connected')} · ${st.device}` : settings.DIVOOM_IP ? `${M('error')}: ${st.lastError || '…'}` : M('notConfigured');
+  if (st.lastPush) text += ` · ${M('last')} ${new Date(st.lastPush).toLocaleTimeString()}`;
+  if (st.mode === 'chart') text += ` · ${M('chart')}`;
+  $('status').textContent = text;
+}
+
+async function load(first) {
+  const r = await fetch('/api/setup/settings');
+  if (r.status === 403) { $('form').hidden = true; $('locked').hidden = false; return; }
+  const j = await r.json();
+  if (first) fill(j.settings);
+  showStatus(j.status, j.settings);
+}
+load(true);
+setInterval(() => load(false), 3000);
+
+$('find').onclick = async () => {
+  $('devices').innerHTML = `<span class="muted">${M('searching')}</span>`;
+  const j = await post('/api/setup/discover');
+  if (!j.devices.length) { $('devices').innerHTML = `<span class="muted">${M('none')}</span>`; return; }
+  $('devices').innerHTML = '';
+  for (const d of j.devices) {
+    const el = document.createElement('div');
+    el.className = 'device';
+    el.innerHTML = `<span>${esc(d.name)}</span><span class="muted">${esc(d.ip)} · HW ${esc(d.hardware)}</span>`;
+    el.onclick = () => { $('DIVOOM_IP').value = d.ip; $('DIVOOM_PORT').value = d.port; $('DIVOOM_PATH').value = d.path; $('DIVOOM_TOKEN').focus(); };
+    $('devices').append(el);
+  }
+  if (j.devices.length === 1) $('devices').firstChild.click();
+};
+
+$('test').onclick = async () => {
+  const b = collect();
+  if (!b.DIVOOM_IP) { $('testMsg').innerHTML = `<span class="err">${M('needIp')}</span>`; return; }
+  $('testMsg').innerHTML = `<span class="muted">${M('testing')}</span>`;
+  const j = await post('/api/setup/test', b);
+  $('testMsg').innerHTML = j.ok ? `<span class="ok">${M('tested')}</span>` : `<span class="err">${esc(j.error)}</span>`;
+};
+
+$('save').onclick = async () => {
+  const j = await post('/api/setup/settings', collect());
+  $('saveMsg').innerHTML = j.ok ? `<span class="ok">${M('saved')}</span>` : `<span class="err">${esc(j.error)}</span>`;
+};
+$('chartNow').onclick = () => post('/api/setup/chart-now');
+</script>
+</body>
+</html>

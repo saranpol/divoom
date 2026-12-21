@@ -1,0 +1,23 @@
+BTC Times Gate - Bitcoin price for the Divoom Times Gate
+=========================================================
+
+[ไทย]
+1. ดับเบิลคลิก start.bat
+2. เบราว์เซอร์จะเปิดหน้า Setup ให้เอง กด "ค้นหาอัตโนมัติ" ใส่ LocalToken แล้วกด "บันทึก"
+   (LocalToken: แอป Divoom > เลือก Times Gate > Settings)
+3. เปิดหน้าต่างดำไว้ ปิดหน้าต่าง = หยุดส่งภาพ
+4. อยากให้รันเองทุกครั้งที่เปิดคอม: ดับเบิลคลิก autostart-on.bat (ยกเลิก: autostart-off.bat)
+
+ถ้า Windows ถามเรื่อง Firewall ให้กด Allow (ใช้แค่ในวง LAN บ้าน)
+หน้าตั้งค่า: http://localhost:8080/setup   หน้า preview: http://localhost:8080
+
+[English]
+1. Double-click start.bat
+2. The Setup page opens in your browser. Click "Find automatically", enter the LocalToken, Save.
+   (LocalToken: Divoom app > your Times Gate > Settings)
+3. Keep the black window open. Closing it stops the updates.
+4. To run at every login: double-click autostart-on.bat (undo: autostart-off.bat)
+
+Free and open source (MIT). No account, no fees, no server of ours involved:
+everything runs on this computer and talks to public Bitcoin data sources.
+Source, updates and help: https://github.com/saranpol/divoom

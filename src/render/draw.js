@@ -145,7 +145,21 @@ function fitFont(ctx, text, family, size, maxW) {
   } while (s > 6);
 }
 
+/** 2px strip in the CDC daily zone color across the top of every screen: green/red at a glance. */
+function drawZoneStrip(ctx, color, t) {
+  if (!color) return;
+  const breath = 0.75 + 0.25 * Math.sin(t * TAU);
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 6;
+  ctx.globalAlpha = breath;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, SIZE, 3);
+  ctx.restore();
+}
+
 function drawHeader(ctx, spec, t, override) {
+  drawZoneStrip(ctx, spec.zoneColor, t);
   drawIcon(ctx, spec.icon, spec.iconColor, t);
   const label = override?.label ?? spec.label;
   const value = override?.value ?? spec.value;
@@ -154,7 +168,7 @@ function drawHeader(ctx, spec, t, override) {
   ctx.textAlign = 'left';
   ctx.font = '9px JBMX';
   ctx.fillStyle = override?.labelColor ?? C.gray;
-  ctx.fillText(label, 18, 13);
+  ctx.fillText(label, 18, 13.5);
   const labelW = ctx.measureText(label).width;
 
   ctx.textAlign = 'right';
@@ -250,14 +264,27 @@ function drawDollar(ctx) {
   ctx.restore();
 }
 
-function drawComma(ctx) {
+/** Separator (',' or '.') and unit suffix (k / M / B) hugging the bottom-right corner. */
+function drawMarks(ctx, mark, suffix) {
+  if (!mark && !suffix) return;
   ctx.save();
-  ctx.font = '40px Anton';
-  ctx.textAlign = 'right';
   ctx.shadowColor = rgba(C.orange, 0.5);
   ctx.shadowBlur = 6;
   ctx.fillStyle = C.orange;
-  ctx.fillText(',', SIZE - 2, BOT_Y - 6);
+  const base = BOT_Y - 4;
+  if (mark === ',') {
+    ctx.font = '40px Anton';
+    ctx.textAlign = 'right';
+    ctx.fillText(',', SIZE - 2, base - 2);
+  } else if (mark === '.') {
+    ctx.fillRect(SIZE - 10, base - 10, 8, 8); // square dot matches Anton's blocky look
+  }
+  if (suffix) {
+    ctx.font = suffix === 'k' ? '34px Anton' : '26px Anton';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = C.gold;
+    ctx.fillText(suffix, SIZE - 2, base);
+  }
   ctx.restore();
 }
 
@@ -265,7 +292,7 @@ function drawComma(ctx) {
 
 function segmentsWidth(ctx, segs) {
   let w = 0;
-  for (const s of segs) w += s.tri ? 7 : ctx.measureText(s.t).width;
+  for (const s of segs) w += s.tri || s.dot ? 7 : ctx.measureText(s.t).width;
   return w;
 }
 
@@ -278,7 +305,13 @@ function drawSegments(ctx, segs, y) {
   }
   let x = (SIZE - w) / 2;
   for (const s of segs) {
-    if (s.tri) {
+    if (s.dot) {
+      ctx.fillStyle = s.dot;
+      ctx.beginPath();
+      ctx.arc(x + 3, y - 4, 3, 0, TAU);
+      ctx.fill();
+      x += 7;
+    } else if (s.tri) {
       ctx.fillStyle = s.c;
       ctx.beginPath();
       if (s.tri === 'up') { ctx.moveTo(x, y - 1); ctx.lineTo(x + 6, y - 1); ctx.lineTo(x + 3, y - 7); }
@@ -395,7 +428,7 @@ export function drawFrame(ctx, spec, t, opts = {}) {
   } else {
     drawDigit(ctx, spec.digit, base);
   }
-  if (spec.comma) drawComma(ctx);
+  drawMarks(ctx, spec.mark, spec.suffix);
 
   if (opts.celebrate != null) drawCelebration(ctx, opts.celebrate);
 
