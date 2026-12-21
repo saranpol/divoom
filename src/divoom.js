@@ -12,6 +12,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const BATCH = 8;
 /** Pause between two requests to the gate. */
 export const GAP_MS = 60;
+/** Divoom firmware stops responding after a few hundred pictures unless the picture counter is
+ *  reset now and then (known Pixoo bug, same firmware family; the pixoo library resets every 32).
+ *  A gate stuck like this can drop off Wi-Fi and need pairing again. */
+export const RESET_EVERY = 32;
 
 export class TimesGate {
   constructor({ ip, port = 80, path = '/post', token = '' }) {
@@ -80,7 +84,7 @@ export class TimesGate {
   /** Upload an animation (array of JPEG buffers) to one LCD. The device loops it.
    *  A single frame shows at once; several frames show "loading" until the last one arrives. */
   async sendAnimation(lcd, jpegFrames, frameMs) {
-    if (this.picId >= 900) await this.resetGifId();
+    if (this.picId >= RESET_EVERY) await this.resetGifId();
     const picId = ++this.picId;
     const n = jpegFrames.length;
     const cmds = jpegFrames.map((j, i) => this.#frame(lcd, picId, n, i, frameMs, j));

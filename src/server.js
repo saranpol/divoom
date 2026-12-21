@@ -1,4 +1,5 @@
 // Web server: live preview page, setup page, GIF endpoints, and the pusher that drives the gate.
+import './log.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';

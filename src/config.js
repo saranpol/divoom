@@ -65,7 +65,7 @@ function build(v) {
     // "loop":  every screen is a looping animation (glow, shine). Each update makes the gate show
     //          "loading" while the frames upload, and it is much heavier for the device.
     animation: s('ANIMATION', 'still') === 'loop' ? 'loop' : 'still',
-    pageSeconds: Math.max(3, n('PAGE_SECONDS', 6)), // still mode: time per footer info page
+    pageSeconds: Math.max(5, n('PAGE_SECONDS', 20)), // still mode: time per footer info page
     frames: Math.min(59, n('FRAMES', 24)), // loop mode; device limit: PicNum < 60
     frameMs: n('FRAME_MS', 200),
     transitions: s('TRANSITIONS', 'on') !== 'off',
