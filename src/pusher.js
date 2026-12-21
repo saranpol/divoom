@@ -130,10 +130,15 @@ export async function startPusher(engine, { once = false } = {}) {
     console.log(`[gate] $${Math.floor(state.price)} #${state.height} fee ${state.fees?.fast} -> screens ${which}${newBlock ? ' (new block!)' : ''}`);
   }
 
+  let lastFullAt = Date.now();
+
   async function sync() {
     if (!(await ensureGate())) return;
     const state = await engine.tick();
     if (!state) return console.warn('[gate] no price yet, waiting');
+    // If someone switched channels in the Divoom phone app, we can't tell. Re-send every screen
+    // now and then so the gate always finds its way back to the price.
+    if (Date.now() - lastFullAt > 10 * 60_000) { resetPushed(); lastFullAt = Date.now(); }
     await syncPrice(state);
     status.connected = true;
     status.lastError = null;
@@ -144,6 +149,7 @@ export async function startPusher(engine, { once = false } = {}) {
       await showChart();
       status.nextChartAt = Date.now() + config.chartEverySec * 1000;
       await syncPrice(await engine.tick());
+      lastFullAt = Date.now();
     }
     if (!chartOn) status.nextChartAt = null;
   }

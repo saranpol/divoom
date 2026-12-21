@@ -12,13 +12,15 @@
 
 ## ติดตั้ง (คนทั่วไป ไม่ต้องเขียนโค้ด)
 
+> 📖 **คู่มือติดตั้งละเอียดทีละขั้น (มีวิธีเอา LocalToken จากแอป Divoom, Raspberry Pi, Synology, แก้ปัญหา):** [docs/INSTALL.md](docs/INSTALL.md) · [English](docs/INSTALL.md#install-guide-english)
+
 ### Windows: ดับเบิลคลิกจบ
 
 1. ไปที่หน้า [**Releases**](https://github.com/saranpol/divoom/releases/latest) แล้วโหลด `BTC-Times-Gate-…-windows-x64.zip`
 2. แตกไฟล์ zip แล้วดับเบิลคลิก **`start.bat`**
 3. เบราว์เซอร์จะเปิดหน้า **Setup** เอง จากนั้น
    - กด **🔍 ค้นหาอัตโนมัติ** ระบบจะเจอ Times Gate ในบ้าน
-   - ใส่ **LocalToken** (แอป Divoom → เลือก Times Gate → Settings ⚙)
+   - ใส่ **LocalToken** (แอป Divoom → เลือก Times Gate → Settings → Device Information)
    - กด **ทดสอบ** แต่ละจอจะขึ้นเลข 0-4 ถ้าลำดับไม่ตรงให้เลือกใหม่
    - กด **💾 บันทึก** ราคาจะขึ้นจอทันที
 4. อยากให้รันเองทุกครั้งที่เปิดคอม: ดับเบิลคลิก `autostart-on.bat`

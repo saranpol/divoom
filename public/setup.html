@@ -69,7 +69,7 @@
         <div><label data-t="ip">IP ของ Divoom</label><input id="DIVOOM_IP" placeholder="192.168.1.50"></div>
         <div><label data-t="token">LocalToken</label><input id="DIVOOM_TOKEN" inputmode="numeric" placeholder="123456"></div>
       </div>
-      <p class="hint" data-t="tokenh">LocalToken: แอป Divoom → เลือก Times Gate → Settings (ไอคอนเฟือง) → ดูตัวเลข LocalToken</p>
+      <p class="hint"><span data-t="tokenh">LocalToken: แอป Divoom → เลือก Times Gate → Settings → Device Information → ตัวเลขใต้ IP</span> · <a href="https://github.com/saranpol/divoom/blob/main/docs/INSTALL.md" target="_blank" rel="noopener" data-t="guide">คู่มือ</a></p>
       <details><summary data-t="adv">ขั้นสูง (Times Gate รุ่น HW 402)</summary>
         <div class="row">
           <div><label>Port</label><input id="DIVOOM_PORT" placeholder="80"></div>
@@ -126,7 +126,7 @@ const T = {
   en: {
     setup: 'Setup', locked: 'The setup page only works from the same local network.',
     s1: 'Find your Divoom', s1h: 'This computer must be on the same Wi-Fi as the Divoom.', find: '🔍 Find automatically',
-    ip: 'Divoom IP', token: 'LocalToken', tokenh: 'LocalToken: Divoom app → your Times Gate → Settings (gear) → LocalToken number.',
+    ip: 'Divoom IP', token: 'LocalToken', tokenh: 'LocalToken: Divoom app → your Times Gate → Settings → Device Information → number under the IP', guide: 'Install guide',
     adv: 'Advanced (Times Gate HW 402)', test: 'Test: show numbers on every screen',
     s2: 'Screen order', s2h: 'After the test you will see 0-4 on the screens. Pick what you see, left to right.',
     s3: 'Look & effects', bright: 'Brightness', chartEvery: 'CDC chart every N minutes (0 = off)', chartSec: 'Show chart for (seconds)',
