@@ -72,7 +72,7 @@ function build(v) {
 
     // Chart mode: every CHART_EVERY seconds the price makes way for a 5-screen CDC chart
     // for CHART_SECONDS, then comes back. CHART_EVERY=0 turns it off.
-    chartEverySec: n('CHART_EVERY', 300),
+    chartEverySec: n('CHART_EVERY', 900),
     chartSeconds: n('CHART_SECONDS', 20),
     chartDays: Math.max(30, Math.min(400, n('CHART_DAYS', 90))),
     chartFrames: Math.min(59, n('CHART_FRAMES', 24)),

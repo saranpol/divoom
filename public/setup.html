@@ -183,7 +183,7 @@ function fill(s) {
   for (const k of fields) if ($(k)) $(k).value = s[k] ?? '';
   $('DIVOOM_BRIGHTNESS').value = s.DIVOOM_BRIGHTNESS === '' ? 80 : s.DIVOOM_BRIGHTNESS;
   $('brightVal').textContent = $('DIVOOM_BRIGHTNESS').value + '%';
-  $('CHART_EVERY_MIN').value = s.CHART_EVERY === '' ? 5 : Number(s.CHART_EVERY) / 60;
+  $('CHART_EVERY_MIN').value = s.CHART_EVERY === '' ? 15 : Number(s.CHART_EVERY) / 60;
   if (!s.CHART_SECONDS) $('CHART_SECONDS').value = 20;
   if (!s.CHART_DAYS) $('CHART_DAYS').value = 90;
   if (!s.PUSH_INTERVAL) $('PUSH_INTERVAL').value = 15;

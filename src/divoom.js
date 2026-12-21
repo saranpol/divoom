@@ -10,12 +10,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Frames per Draw/CommandList request. Measured on a real gate: 40 frames in one request still
  *  works, 5 x 40 in one request froze it. 8 keeps each request around 60 KB. */
 export const BATCH = 8;
-/** Pause between two requests to the gate. */
-export const GAP_MS = 60;
-/** Divoom firmware stops responding after a few hundred pictures unless the picture counter is
- *  reset now and then (known Pixoo bug, same firmware family; the pixoo library resets every 32).
- *  A gate stuck like this can drop off Wi-Fi and need pairing again. */
-export const RESET_EVERY = 32;
+/** Pause between two requests to the gate. Measured on a real gate: bursts of ~30 pictures
+ *  60 ms apart knocked it off Wi-Fi about a minute later (twice). Other projects use >= 500 ms. */
+export const GAP_MS = 700;
+/** Pixoo firmware is known to stop responding after ~300 pictures without a counter reset
+ *  (the pixoo library resets every 32). Resetting is a request too, so do it now and then only. */
+export const RESET_EVERY = 200;
 
 export class TimesGate {
   constructor({ ip, port = 80, path = '/post', token = '' }) {

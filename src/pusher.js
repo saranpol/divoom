@@ -75,10 +75,10 @@ export async function startPusher(engine, { once = false } = {}) {
     if (config.divoom.mode === 'url') {
       for (let i = 0; i < 5; i++) await gate.playGifUrl(lcd(i), `${config.publicUrl}/chart/${i}/${chart.hash}.gif`);
     } else if (stillMode()) {
-      // reveal the chart in a few steps on all screens, then leave the last frame up
+      // one picture per screen: the gate does not cope with bursts
       await playStills(chart.anims.map((a, i) => {
         const n = a.frames.length - 1;
-        return { i, frames: pick(a.frames, [n * 0.2, n * 0.4, n * 0.6, n * 0.8, n]) };
+        return { i, frames: pick(a.frames, [n]) };
       }));
     } else {
       for (let i = 0; i < 5; i++) await send(i, chart.anims[i]);
@@ -130,14 +130,14 @@ export async function startPusher(engine, { once = false } = {}) {
       }
     } else if (still) {
       // Every screen is one still picture: it shows at once, no "loading" screen.
-      // Digit changes roll through a few stills first; a new block bursts on the block screen.
+      // A changed digit flashes green/red first; a new block flashes on the block screen.
       const fx = [];
       if (config.transitions && !fullRefresh) {
         const celebrate = newBlock && changed[1];
-        if (celebrate) fx.push({ i: 1, frames: pick(engine.celebrate(1).frames, [1, 4, 8, 12, 16, 20]) });
+        if (celebrate) fx.push({ i: 1, frames: pick(engine.celebrate(1).frames, [6]) });
         for (let i = 0; i < 5; i++) {
           if (!digitMoved(i) || (celebrate && i === 1)) continue;
-          fx.push({ i, frames: pick(engine.roll(i, pushedDigit[i], dir).frames, [2, 5, 7, 13]) });
+          fx.push({ i, frames: pick(engine.roll(i, pushedDigit[i], dir).frames, [7]) }); // green/red flash
         }
       }
       await playStills(fx);
