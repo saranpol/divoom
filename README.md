@@ -14,18 +14,18 @@
 
 > 📖 **คู่มือติดตั้งละเอียดทีละขั้น (มีวิธีเอา LocalToken จากแอป Divoom, Raspberry Pi, Synology, แก้ปัญหา):** [docs/INSTALL.md](docs/INSTALL.md) · [English](docs/INSTALL.md#install-guide-english)
 
-### Windows: ดับเบิลคลิกจบ
+### Windows: ติดตั้งแบบโปรแกรมทั่วไป
 
-1. ไปที่หน้า [**Releases**](https://github.com/saranpol/divoom/releases/latest) แล้วโหลด `BTC-Times-Gate-…-windows-x64.zip`
-2. แตกไฟล์ zip แล้วดับเบิลคลิก **`start.bat`**
+1. ไปที่ [**Releases**](https://github.com/saranpol/divoom/releases/latest) แล้วโหลด **`BTC-Times-Gate-Setup-….exe`**
+2. ดับเบิลคลิก → **Next → Install → Finish** (ถ้าขึ้น "Windows protected your PC" ให้กด More info → Run anyway)
 3. เบราว์เซอร์จะเปิดหน้า **Setup** เอง จากนั้น
    - กด **🔍 ค้นหาอัตโนมัติ** ระบบจะเจอ Times Gate ในบ้าน
    - ใส่ **LocalToken** (แอป Divoom → เลือก Times Gate → Settings → Device Information)
    - กด **ทดสอบ** แต่ละจอจะขึ้นเลข 0-4 ถ้าลำดับไม่ตรงให้เลือกใหม่
    - กด **💾 บันทึก** ราคาจะขึ้นจอทันที
-4. อยากให้รันเองทุกครั้งที่เปิดคอม: ดับเบิลคลิก `autostart-on.bat`
 
-> ถ้า Windows ถามเรื่อง Firewall ให้กด Allow (ใช้แค่ในวง LAN บ้าน)
+โปรแกรมรันเงียบๆ เบื้องหลังและเปิดเองทุกครั้งที่เปิดคอม มีไอคอนบน Desktop และใน Start Menu ถอนได้จาก Settings → Apps
+(ไม่อยากติดตั้ง ใช้ไฟล์ `…-windows-x64.zip` แบบ portable แทนได้)
 
 ### Raspberry Pi / NAS / Linux / Mac: Docker คำสั่งเดียว
 
@@ -159,6 +159,7 @@ Divoom ยังต้องมีเครื่องในบ้านคอ�
 | `MEMPOOL_API` | `https://mempool.space/api` | ชี้ไปโหนดตัวเองได้ เช่น `http://umbrel.local:3006/api` |
 | `DIVOOM_MODE` / `PUBLIC_URL` | `frames` | `url` = ให้ Divoom โหลด GIF จาก `PUBLIC_URL` เอง (ทดลอง) |
 | `PORT` / `DATA_DIR` / `SETUP` | `8080` / โฟลเดอร์แอป / `on` | พอร์ตเว็บ, ที่เก็บ settings, ปิดหน้า setup (`off`) |
+| `HOST` | `127.0.0.1` | `0.0.0.0` = ให้มือถือ/เครื่องอื่นในบ้านเปิดหน้าเว็บได้ (Docker ตั้งให้แล้ว) |
 
 ## คำสั่ง
 

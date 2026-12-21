@@ -33,17 +33,27 @@ LocalToken คือรหัสตัวเลข (ส่วนใหญ่ 6 �
 ## ขั้นที่ 2A: ติดตั้งบน Windows
 
 1. ไปที่ **https://github.com/saranpol/divoom/releases/latest**
-2. ใต้หัวข้อ **Assets** กดโหลด **`BTC-Times-Gate-…-windows-x64.zip`**
-3. คลิกขวาที่ไฟล์ zip → **Extract All… (แยกไฟล์ทั้งหมด)** → เลือกที่เก็บ เช่น `Documents`
-   > ⚠️ ต้องแตกไฟล์ก่อน ห้ามเปิดจากในไฟล์ zip ตรงๆ
-4. เข้าโฟลเดอร์ที่แตกออกมา แล้วดับเบิลคลิก **`start.bat`**
-5. ถ้าขึ้นหน้าจอสีน้ำเงิน *"Windows protected your PC"* ให้กด **More info → Run anyway**
-   (ขึ้นเพราะไฟล์ไม่ได้ซื้อใบรับรองจาก Microsoft โค้ดทั้งหมดเปิดให้ตรวจได้บน GitHub)
-6. ถ้า Windows Firewall ถาม ให้ติ๊ก **Private networks** แล้วกด **Allow access**
-7. หน้าต่างสีดำจะเปิดค้างไว้ และเบราว์เซอร์จะเปิดหน้า **Setup** ให้เอง ไปต่อที่ [ขั้นที่ 3](#ขั้นที่-3-ตั้งค่าในหน้า-setup)
+2. ใต้หัวข้อ **Assets** กดโหลด **`BTC-Times-Gate-Setup-….exe`**
+3. ดับเบิลคลิกไฟล์ที่โหลดมา
+   - ถ้าขึ้นหน้าจอสีน้ำเงิน *"Windows protected your PC"* ให้กด **More info → Run anyway**
+     (ขึ้นเพราะโปรแกรมฟรีนี้ไม่ได้ซื้อใบรับรองจาก Microsoft โค้ดทั้งหมดเปิดให้ตรวจได้บน GitHub)
+4. กด **Next → Install → Finish** (ไม่ต้องใช้สิทธิ์ admin)
+   - ติ๊ก **Start automatically when I sign in to Windows** ไว้ (ค่าเริ่มต้น) จะได้รันเองทุกครั้งที่เปิดคอม
+5. เบราว์เซอร์จะเปิดหน้า **Setup** ให้เอง ไปต่อที่ [ขั้นที่ 3](#ขั้นที่-3-ตั้งค่าในหน้า-setup)
 
-**ให้รันเองทุกครั้งที่เปิดคอม:** ดับเบิลคลิก `autostart-on.bat` หนึ่งครั้ง (ยกเลิก: `autostart-off.bat`)
-ตอนรันเองจะทำงานเบื้องหลัง ไม่มีหน้าต่างดำ ตั้งค่าต่อได้ที่ http://localhost:8080/setup
+หลังติดตั้งจะมี:
+- ไอคอน **BTC Times Gate** บน Desktop และใน Start Menu กดเมื่อไรก็เปิดหน้าดูราคาหรือหน้าตั้งค่า
+- **Stop BTC Times Gate** ใน Start Menu ไว้หยุดโปรแกรม
+- โปรแกรมทำงานเงียบๆ เบื้องหลัง ไม่มีหน้าต่างค้าง
+- ถอนได้ที่ **Settings → Apps → Installed apps → BTC Times Gate → Uninstall**
+
+**อัปเดตเวอร์ชันใหม่:** โหลด Setup ตัวใหม่มาติดตั้งทับได้เลย ค่าที่ตั้งไว้ไม่หาย
+
+<details><summary>ไม่อยากติดตั้ง? ใช้แบบ portable (zip)</summary>
+
+โหลด `BTC-Times-Gate-…-windows-x64.zip` → คลิกขวา **Extract All…** → ดับเบิลคลิก `start.bat` (ต้องเปิดหน้าต่างดำค้างไว้)
+อยากให้รันเองตอนเปิดคอม: `autostart-on.bat` (ยกเลิก: `autostart-off.bat`)
+</details>
 
 ---
 
@@ -107,7 +117,8 @@ sudo docker run -d --name btc-gate --restart unless-stopped -p 8080:8080 -v btc-
   (โปรแกรมส่งทุกจอใหม่ทุกครั้งที่สลับกราฟ CDC และทุก 10 นาที)
 - **เปิด Divoom ใหม่:** รอราว 1 นาทีให้เครื่องต่อ cloud ของ Divoom ก่อน ราคาจะกลับมาเอง
 - **คอมต้องเปิดอยู่** ถ้าปิดคอม จอจะค้างที่ภาพสุดท้าย พอเปิดคอมก็ส่งต่อเอง
-- **ดูราคาบนมือถือ** เปิด `http://<IP ของคอม>:8080` จากมือถือในบ้านได้เลย
+- **ดูราคาบนมือถือ:** หน้า Setup → "ใครเปิดหน้าเว็บนี้ได้บ้าง" → เลือก **มือถือ/เครื่องอื่นในบ้านด้วย** แล้วเปิด `http://<IP ของคอม>:8080` จากมือถือ
+  (Windows จะถาม Firewall ครั้งเดียว ให้ติ๊ก Private networks → Allow ส่วนค่าเริ่มต้นเปิดได้เฉพาะคอมเครื่องนี้ จึงไม่มีหน้าต่างถามเลย)
 
 ## ปัญหาที่พบบ่อย
 
@@ -116,14 +127,15 @@ sudo docker run -d --name btc-gate --restart unless-stopped -p 8080:8080 -v btc-
 | ค้นหาอัตโนมัติไม่เจอ | คอมต้องต่อ Wi-Fi/LAN วงเดียวกับ Divoom ถ้ายังไม่เจอ ให้พิมพ์ IP เองจากแอป Divoom |
 | ขึ้น `DeviceToken is err` | LocalToken ผิด ให้ดูใหม่ในแอป (ขั้นที่ 1) |
 | ทดสอบแล้วต่อไม่ได้ / timeout | IP ผิดหรือเปลี่ยนไปแล้ว ให้กดค้นหาใหม่ |
-| จอค้าง "loading" | ปิดหน้าต่างดำแล้วเปิด `start.bat` ใหม่ |
+| จอค้าง "loading" | Start Menu → Stop BTC Times Gate แล้วเปิด BTC Times Gate ใหม่ |
 | ตัวเลขสลับที่กัน | หน้า Setup → ทดสอบ → เลือกลำดับจอใหม่ |
 | Divoom ช้า หรือรีบูตเอง | หน้า Setup → ขั้นสูง → ลดเฟรมเป็น 24 และอัปเดตทุก 30 วินาที |
 | หน้า Setup ขึ้นว่าใช้ได้เฉพาะ LAN | ต้องเปิดจากเครื่องในบ้าน ไม่ใช่ผ่าน internet |
 
 ## ถอนการติดตั้ง
 
-- **Windows:** ดับเบิลคลิก `autostart-off.bat` ปิดหน้าต่างดำ แล้วลบโฟลเดอร์ทิ้ง
+- **Windows (Setup):** Settings → Apps → Installed apps → BTC Times Gate → Uninstall
+- **Windows (zip):** ดับเบิลคลิก `autostart-off.bat` ปิดหน้าต่างดำ แล้วลบโฟลเดอร์ทิ้ง
 - **Docker:** `sudo docker rm -f btc-gate && sudo docker volume rm btc-gate`
 
 Divoom จะกลับไปใช้งานจากแอปได้ตามปกติ (เลือกหน้าจอใหม่จากแอป)
@@ -144,11 +156,13 @@ Not there? Update the app. Re-pairing the gate may change the token.
 
 ### 2A. Windows
 
-1. Download `BTC-Times-Gate-…-windows-x64.zip` from **https://github.com/saranpol/divoom/releases/latest**
-2. Right-click → **Extract All…** (don't run it from inside the zip)
-3. Double-click **`start.bat`**. On *"Windows protected your PC"* click **More info → Run anyway**. On the firewall prompt allow **Private networks**.
-4. The Setup page opens in your browser. Keep the black window open.
-5. Optional: double-click `autostart-on.bat` to run in the background at every login.
+1. Download **`BTC-Times-Gate-Setup-….exe`** from **https://github.com/saranpol/divoom/releases/latest**
+2. Run it. On *"Windows protected your PC"* click **More info → Run anyway** (free app, not code-signed; the source is public).
+3. **Next → Install → Finish**. No admin rights needed. Keep *Start automatically when I sign in* ticked.
+4. The Setup page opens in your browser. (By default only this PC can open it, so there is no firewall prompt.)
+
+You get a **BTC Times Gate** icon (desktop + Start menu), a **Stop** shortcut, and it runs quietly in the background. Uninstall from Settings → Apps. To update, just run the newer Setup over it; your settings stay.
+Prefer no install? Use the portable `…-windows-x64.zip`: Extract All, then `start.bat`.
 
 ### 2B. Raspberry Pi / Linux / NAS (Docker)
 

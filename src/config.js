@@ -23,7 +23,7 @@ const SETTINGS_FILE = join(DATA_DIR, 'settings.json');
 export const EDITABLE = [
   'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'SCREEN_ORDER', 'DIVOOM_BRIGHTNESS', 'DIVOOM_MODE',
   'PUSH_INTERVAL', 'INFO_REFRESH', 'FRAMES', 'FRAME_MS', 'TRANSITIONS',
-  'CHART_EVERY', 'CHART_SECONDS', 'CHART_DAYS', 'PUBLIC_URL', 'MEMPOOL_API',
+  'CHART_EVERY', 'CHART_SECONDS', 'CHART_DAYS', 'PUBLIC_URL', 'MEMPOOL_API', 'HOST',
 ];
 
 function readSettings() {
@@ -38,6 +38,9 @@ function build(v) {
   };
   return {
     port: n('PORT', 8080),
+    // 127.0.0.1 = only this computer can open the pages, so Windows never asks for a firewall
+    // exception (talking *to* the Divoom needs none). 0.0.0.0 = phones/PCs on the LAN can too.
+    host: s('HOST', '127.0.0.1'),
     publicUrl: s('PUBLIC_URL', '').replace(/\/$/, ''),
     setupEnabled: s('SETUP', 'on') !== 'off',
 

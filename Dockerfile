@@ -3,7 +3,7 @@ LABEL org.opencontainers.image.source="https://github.com/saranpol/divoom" \
       org.opencontainers.image.description="Bitcoin price + CDC ActionZone for the Divoom Times Gate" \
       org.opencontainers.image.licenses="MIT"
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/data
+ENV NODE_ENV=production DATA_DIR=/data HOST=0.0.0.0
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY . .

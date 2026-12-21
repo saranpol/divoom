@@ -1,5 +1,6 @@
 # Push a tag like v1.2.0 and this builds the downloads people need:
-#   - BTC-Times-Gate-<tag>-windows-x64.zip  (double-click start.bat, no install)
+#   - BTC-Times-Gate-Setup-<tag>.exe        (normal Windows installer)
+#   - BTC-Times-Gate-<tag>-windows-x64.zip  (portable: double-click start.bat, no install)
 #   - a multi-arch Docker image on GHCR     (PC / Raspberry Pi / NAS)
 name: Release
 on:
@@ -24,15 +25,27 @@ jobs:
       - name: Build portable zip
         shell: pwsh
         run: ./packaging/build-windows.ps1 -Version "${{ github.ref_name }}"
+      - name: Build Setup.exe (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = (Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1).FullName
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          & $iscc "/DAppVersion=$version" "/DSourceDir=..\dist\BTC-Times-Gate-${{ github.ref_name }}-windows-x64" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: dist/*.zip
+          files: |
+            dist/*.exe
+            dist/*.zip
           generate_release_notes: true
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-zip
-          path: dist/*.zip
+          name: windows
+          path: |
+            dist/*.exe
+            dist/*.zip
 
   docker:
     runs-on: ubuntu-latest

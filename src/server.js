@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname } from 'node:path';
 import { exec } from 'node:child_process';
+import { networkInterfaces } from 'node:os';
 import { ROOT, config, currentSettings, saveSettings } from './config.js';
 import { Engine, toGif } from './engine.js';
 import { startPusher, status } from './pusher.js';
@@ -75,7 +76,9 @@ async function api(req, res, p) {
     return json(res, 200, { settings: currentSettings(), status });
   }
   if (p === '/api/setup/settings' && req.method === 'POST') {
+    const before = config.host;
     saveSettings(await readBody(req));
+    if (config.host !== before) setImmediate(relisten); // after this reply is sent
     return json(res, 200, { ok: true, settings: currentSettings() });
   }
   if (p === '/api/setup/discover' && req.method === 'POST') {
@@ -106,6 +109,8 @@ const server = createServer(async (req, res) => {
     const p = url.pathname;
 
     if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
+    // Desktop shortcut target: setup until a Divoom is configured, then the live view.
+    if (p === '/start') return send(res, 302, '', 'text/plain', { Location: config.divoom.ip ? '/' : '/setup' });
     if (p.startsWith('/api/')) {
       const handled = await api(req, res, p);
       if (handled !== false) return;
@@ -149,9 +154,29 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(config.port, async () => {
+function lanAddress() {
+  for (const list of Object.values(networkInterfaces())) {
+    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal) return a.address;
+  }
+  return null;
+}
+
+function announce() {
   const local = `http://localhost:${config.port}`;
   console.log(`[web] ${local}   setup: ${local}/setup`);
+  const lan = config.host === '0.0.0.0' && lanAddress();
+  if (lan) console.log(`[web] on your network: http://${lan}:${config.port}`);
+}
+
+/** Re-bind when the "allow other devices" setting changes. */
+function relisten() {
+  server.closeAllConnections?.();
+  server.close(() => server.listen(config.port, config.host, announce));
+}
+
+server.listen(config.port, config.host, async () => {
+  announce();
+  const local = `http://localhost:${config.port}`;
   refreshLoop();
   if (!config.divoom.ip) console.log('[gate] no device yet: open the setup page to connect your Times Gate');
   pusher = await startPusher(engine);
