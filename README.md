@@ -2,7 +2,7 @@
 
 ราคา Bitcoin บน **Divoom Times Gate** จอละหลัก ตัวเลขใหญ่เต็มจอ มองจากอีกฝั่งห้องก็อ่านออก
 มี **CDC ActionZone** (ของ อ.ตั๊ม / ลุงโฉลก Chaloke.com) บอกว่าตอนนี้ **เขียวหรือแดง**
-และทุกๆ สองสามนาทีจะสลับเป็น **กราฟแท่งเทียนยาวเต็ม 5 จอ** แล้วกลับมาที่ราคา
+และทุกนาทีจะสลับเป็นฉากเต็ม 5 จอ: CDC, halving, กราฟ 4 ปี, liquidation map, mempool, Fear & Greed, 21M, sats/$ และข่าว แล้วกลับมาที่ราคา
 
 ฟรี โอเพนซอร์ส ไม่มีบัญชี ไม่มีค่าบริการ ไม่ต้องพึ่ง server ของใคร รันบนเครื่องในบ้านคุณเองทั้งหมด
 
@@ -51,17 +51,33 @@ cd divoom; npm install; npm start
 
 ---
 
-## แต่ละจอแสดงอะไร
+## หน้าจอแสดงอะไร
 
-| จอ | ตัวเลขใหญ่ | หัวจอ | ท้ายจอ (สลับ 3 หน้า) | แถบล่าง |
-|---|---|---|---|---|
-| 1 | หลักแรก + `$` | **CDC 1D** เขียว/แดง/… | 24h ▲▼ % · **CDC 1W** · sats/$ | ราคาอยู่ตรงไหนในช่วง 24h |
-| 2 | หลักที่ 2 | BLOCK + ความสูง | กี่นาทีที่แล้ว · pool ที่ขุด · จำนวน tx | เวลาจาก block ล่าสุด เทียบ 10 นาที |
-| 3 | หลักที่ 3 | FEE sat/vB (สีตามระดับ fee) | High/Med/Low · tx ใน mempool · vMB | block ใน mempool ที่รอขุด |
-| 4 | หลักที่ 4 | HASH EH/s | difficulty adjustment · อีกกี่ block · epoch % | ความคืบหน้า epoch |
-| 5 | หลักที่ 5 + k/M | NODES (bitnodes) | halving อีกกี่วัน · Lightning nodes · subsidy | ความคืบหน้าสู่ halving |
+ปกติทั้ง 5 จอโชว์ **ราคา BTC ตัวใหญ่จอละหลัก** ไม่มีตัวหนังสือเล็กกวนตา ด้านหลังเป็นกราฟราคาย้อนหลัง 1 ปีจางๆ
+เส้นสีล่างสุดคือสี **CDC ActionZone รายวัน** มองไกลๆ ก็รู้ว่าตอนนี้เขียวหรือแดง
 
-**แถบสีบนสุดของทั้ง 5 จอ** คือสี CDC ActionZone รายวัน มองไกลๆ ก็รู้ทันทีว่าตอนนี้เขียวหรือแดง
+ทุก `PRICE_SECONDS` (ค่าเริ่มต้น 60 วิ) จะสลับเป็นฉากเต็ม 5 จอ 1 ฉาก นาน `SCENE_SECONDS` (15 วิ) แล้วกลับมาที่ราคา วนไปเรื่อยๆ:
+
+| ฉาก | แสดงอะไร |
+|---|---|
+| `cdc` | CDC ActionZone **รายวัน**: ไฟสีโซน, ชื่อโซน + BUY/SELL, อยู่โซนนี้มากี่วัน, กราฟ 60 วันสีตามโซน + EMA12/26 |
+| `halving` | halving ครั้งถัดไปอีกกี่วัน (จอละหลัก), เดือนที่น่าจะเกิด, reward 3.125 → 1.5625, แถบความคืบหน้า epoch |
+| `chart` | กราฟ **4 ปีแท่งรายสัปดาห์** สไตล์ pixel ระบายสีตาม CDC **รายวัน**, เส้น 200-week MA, เส้น halving, ATH |
+| `liq` | Liquidation map แบบ **ประมาณการ** (ขำๆ): จุดที่ long/short น่าจะโดนล้าง, open interest จาก Binance/OKX |
+| `mempool` | block ล่าสุด + 4 block ถัดไปแบบ mempool.space: fee, ช่วง fee, จำนวน tx |
+| `feargreed` | Fear & Greed index: เกจ, ตัวเลขใหญ่, ย้อนหลัง 30 วัน |
+| `supply` | ขุดไปแล้วกี่ % ของ 21 ล้าน, เหลืออีกเท่าไร |
+| `moscow` | Moscow time: 1 ดอลลาร์ได้กี่ sats (จอละหลัก) |
+| `news` | หัวข่าวล่าสุดจาก Bitcoin Magazine (เปลี่ยนเป็น RSS อื่นได้ที่ `NEWS_FEED`) |
+
+เจอ **block ใหม่** จะขึ้นฉาก `NEW BLOCK` ราว 12 วิ (เลข block, pool, จำนวน tx, fee) ปิดได้ด้วย `NEW_BLOCK=off`
+เลือกฉากและลำดับได้ที่หน้า Setup หรือ `SCENES=cdc,halving,chart,...`
+
+![scenes](docs/scenes.png)
+
+ทุกจอเป็น **ภาพนิ่ง** ส่งทีละภาพ เว้นช่วงให้เครื่องพัก: เปลี่ยนทันทีไม่ขึ้น "loading" และ Times Gate ไม่ทำงานหนักจนหลุด Wi-Fi
+ตัวเลขที่เปลี่ยนจะแฟลชเขียว (ขึ้น) หรือแดง (ลง) แวบหนึ่งก่อน ปิดได้ด้วย `TRANSITIONS=off`
+ตัวหนังสือทุกตัวถูกจัดไม่ให้คร่อมรอยต่อระหว่างจอ
 
 ### ราคาเกินแสน เกินล้าน
 
@@ -76,19 +92,9 @@ cd divoom; npm install; npm start
 
 ![formats](docs/formats.png)
 
-### CDC ActionZone + กราฟ 5 จอ
+### CDC ActionZone
 
-ทุก `CHART_EVERY` วินาที (ค่าเริ่มต้น 15 นาที) ทั้ง 5 จอจะสลับเป็นกราฟรายวันย้อนหลัง 90 วัน นาน 20 วิ แล้วกลับมาที่ราคา
-
-- แท่งเทียนระบายสีตามโซน CDC แบบเดียวกับบน TradingView
-- เส้น EMA 12 (แดง) และ EMA 26 (น้ำเงิน) พร้อมแถบสีระหว่างเส้น
-- ▲ จุดซื้อ (แท่งเขียวแรก) ▼ จุดขาย (แท่งแดงแรก)
-- ป้ายโซนปัจจุบัน เช่น `RED SELL` และอยู่โซนนี้มากี่วัน
-- กราฟวาดไล่จากซ้ายไปขวาทีละจอ มีแสงกวาด และจุดราคาล่าสุดเต้นตลอด
-
-![chart](docs/chart.png)
-
-สูตรตรงกับ [CDC ActionZone V3 2020](https://www.tradingview.com/script/rGpAOoLi-CDC-ActionZone-V3-2020/) (open source): EMA12/EMA26 ของราคาปิด
+สูตรตรงกับ [CDC ActionZone V3 2020](https://www.tradingview.com/script/rGpAOoLi-CDC-ActionZone-V3-2020/) (open source): EMA12/EMA26 ของราคาปิด **timeframe รายวัน**
 
 | สี | เงื่อนไข | ความหมาย |
 |---|---|---|
@@ -102,18 +108,11 @@ cd divoom; npm install; npm start
 แท่งของวันนี้ใช้ราคาล่าสุด (ยังไม่ปิดแท่ง) เหมือนที่เห็นบน TradingView แบบ realtime
 *ไม่ใช่คำแนะนำการลงทุน*
 
-### ลูกเล่นอื่นๆ
+### Liquidation map ทำงานยังไง
 
-| เอฟเฟกต์ | |
-|---|---|
-| ตัวเลขเปลี่ยน: หมุนแบบ odometer แฟลชเขียว (ขึ้น) / แดง (ลง) | ![roll](docs/fx-roll-up.gif) |
-| เจอ block ใหม่: แฟลช + วงคลื่น + "NEW BLOCK!" | ![block](docs/fx-new-block.gif) |
-
-ค่าเริ่มต้นส่งแต่ละจอเป็น **ภาพนิ่ง** (`ANIMATION=still`): เลขเปลี่ยนทันที ไม่ขึ้น "loading" และเครื่องแทบไม่ต้องทำงาน
-ตอนเลขเปลี่ยนจะหมุนผ่านภาพนิ่งสั้นๆ 4 ภาพ และข้อมูลท้ายจอสลับหน้าทุก 20 วินาที
-
-ถ้าอยากได้แสงวิ่งผ่านตัวเลข, glow หายใจ และไอคอนขยับ ให้ตั้ง `ANIMATION=loop`
-แลกกับการที่ Times Gate จะขึ้น "loading" ระหว่างรับเฟรมทุกครั้งที่เลขเปลี่ยน และเครื่องทำงานหนักกว่ามาก
+ข้อมูล liquidation จริงแบบ heatmap ต้องจ่ายเงิน เลยใช้โมเดลประมาณการ: ทุกชั่วโมงใน 30 วันที่ผ่านมา สมมติว่ามีคนเปิด long/short ด้วย leverage 10x/25x/50x/100x ตามปริมาณซื้อขายชั่วโมงนั้น
+แล้วคำนวณราคาที่จะโดนล้าง ตัดระดับที่ราคาวิ่งผ่านไปแล้วทิ้ง แท่งสูงคือจุดที่น่าจะมีคนโดนล้างเยอะ ("แม่เหล็ก" ของราคา)
+ดูเล่นๆ เท่านั้น
 
 ---
 
@@ -155,15 +154,12 @@ Divoom ยังต้องมีเครื่องในบ้านคอ�
 | `DIVOOM_PORT` / `DIVOOM_PATH` | `80` / `/post` | HW 402: `9000` / `/divoom_api` |
 | `SCREEN_ORDER` | `0,1,2,3,4` | LCD index ของแต่ละจอจากซ้ายไปขวา |
 | `DIVOOM_BRIGHTNESS` | | 0-100 |
-| `CHART_EVERY` / `CHART_SECONDS` / `CHART_DAYS` | `900` / `20` / `90` | กราฟทุกกี่วินาที (0 = ปิด), โชว์นานเท่าไร, ย้อนหลังกี่วัน |
-| `PUSH_INTERVAL` | `15` | ตรวจข้อมูลใหม่ทุกกี่วินาที |
-| `INFO_REFRESH` | `60` | ถ้าเปลี่ยนแค่ตัวหนังสือเล็ก จะส่งซ้ำห่างกันอย่างน้อยกี่วินาที |
-| `ANIMATION` | `still` | `still` = ภาพนิ่ง ไม่ขึ้น loading, `loop` = แอนิเมชันวนลูป |
-| `PAGE_SECONDS` | `20` | (`still`) เวลาต่อหน้าของข้อมูลท้ายจอ |
-| `FRAMES` / `FRAME_MS` | `24` / `200` | (`loop`) เฟรมต่อลูป (สูงสุด 59) และความเร็ว |
-| `TRANSITIONS` | `on` | เอฟเฟกต์หมุนตัวเลข + block ใหม่ |
+| `SCENES` | ทุกฉาก | ฉากที่สลับกับราคา ตามลำดับ: `cdc,halving,chart,liq,mempool,feargreed,supply,moscow,news` (`none` = ราคาอย่างเดียว) |
+| `PRICE_SECONDS` / `SCENE_SECONDS` | `60` / `15` | โชว์ราคากี่วินาที แล้วโชว์แต่ละฉากกี่วินาที |
+| `NEW_BLOCK` | `on` | เจอ block ใหม่ขึ้นฉาก NEW BLOCK |
+| `TRANSITIONS` | `on` | ตัวเลขที่เปลี่ยนแฟลชเขียว/แดง |
+| `NEWS_FEED` | Bitcoin Magazine | RSS ของฉากข่าว |
 | `MEMPOOL_API` | `https://mempool.space/api` | ชี้ไปโหนดตัวเองได้ เช่น `http://umbrel.local:3006/api` |
-| `DIVOOM_MODE` / `PUBLIC_URL` | `frames` | `url` = ให้ Divoom โหลด GIF จาก `PUBLIC_URL` เอง (ทดลอง) |
 | `PORT` / `DATA_DIR` / `SETUP` | `8080` / โฟลเดอร์แอป / `on` | พอร์ตเว็บ, ที่เก็บ settings, ปิดหน้า setup (`off`) |
 | `HOST` | `127.0.0.1` | `0.0.0.0` = ให้มือถือ/เครื่องอื่นในบ้านเปิดหน้าเว็บได้ (Docker ตั้งให้แล้ว) |
 
@@ -174,7 +170,7 @@ Divoom ยังต้องมีเครื่องในบ้านคอ�
 | `npm start` | หน้าเว็บ + หน้า setup + ส่งเข้า Divoom |
 | `npm run push` | ส่งเข้า Divoom อย่างเดียว (`-- --once` = ครั้งเดียว) |
 | `npm run probe` | ค้นหา Divoom + ทดสอบ + แสดงเลข LCD บนจอ |
-| `npm run render` | เรนเดอร์ทุกจอ กราฟ และตัวอย่างราคาแบบต่างๆ ลง `out/` |
+| `npm run render` | เรนเดอร์ทุกฉาก และตัวอย่างราคาแบบต่างๆ ลง `out/` |
 | `npm run fake-gate` | Times Gate จำลองไว้ทดสอบโดยไม่มีเครื่องจริง |
 | `npm test` | ทดสอบสูตร CDC และการจัดตัวเลข |
 
@@ -182,9 +178,8 @@ Divoom ยังต้องมีเครื่องในบ้านคอ�
 
 - **ค้นหาไม่เจอ:** คอมต้องอยู่ Wi-Fi เดียวกับ Divoom ถ้ายังไม่เจอ ให้ดู IP ในแอป Divoom หรือใน router แล้วพิมพ์เอง
 - **`DeviceToken is err`:** LocalToken ผิด ต้องเป็นตัวเลขล้วน
-- **ขึ้น "loading" ตอนเลขเปลี่ยน:** ใช้ `ANIMATION=still` (ค่าเริ่มต้นตั้งแต่ v1.1.0)
-- **Divoom ช้า หรือรีบูตเอง:** ใช้ `ANIMATION=still` ถ้ายังเป็น ให้ยืดเวลา `CHART_EVERY`
-  โปรแกรมส่งทีละคำสั่ง เว้นช่วงให้เครื่องพัก และถ้าเครื่องไม่ตอบจะรอนานขึ้นเรื่อยๆ ก่อนลองใหม่
+- **Divoom ช้า หรือรีบูตเอง:** เพิ่ม `PRICE_SECONDS` หรือลดจำนวนฉาก
+  โปรแกรมส่งทีละภาพ เว้นช่วงให้เครื่องพัก และถ้าเครื่องไม่ตอบจะรอนานขึ้นเรื่อยๆ ก่อนลองใหม่
 - **Divoom หลุด Wi-Fi ขึ้นหน้า connecting บ่อย:** มักเกิดจาก Wi-Fi ไม่ใช่จากโปรแกรม
   ต่อ Divoom กับชื่อ Wi-Fi 2.4GHz โดยเฉพาะ ถ้าเป็น mesh ให้วางใกล้ตัวหลัก หรือผูกเครื่องกับจุดกระจายสัญญาณจุดเดียวในแอป router
   ล็อก IP ใน router และใช้ adapter 5V 2A ขึ้นไป ถ้า IP เปลี่ยน โปรแกรมจะหาเครื่องใหม่ให้เอง
@@ -202,17 +197,17 @@ GitHub Actions จะ build Windows zip ขึ้น Releases และ Docker i
 ## โครงสร้างโค้ด
 
 ```
-src/data.js            ดึงข้อมูลจากหลายแหล่ง (มีสำรอง) + แท่งเทียนรายวัน/รายสัปดาห์
+src/data.js            ดึงข้อมูลจากหลายแหล่ง (มีสำรอง): ราคา, chain, แท่งเทียน 4 ปี, OI, Fear & Greed, ข่าว
 src/cdc.js             CDC ActionZone V3 (EMA12/26, โซนสี, สัญญาณซื้อขาย)
-src/render/screens.js  แปลงข้อมูลเป็น spec ของแต่ละจอ + จัดราคาเป็น 5 หลัก (k/M/B)
-src/render/draw.js     วาดเฟรม 128×128
-src/render/chart.js    กราฟพาโนรามา 640×128 แบ่งเป็น 5 จอ
-src/render/animate.js  ลูปแอนิเมชัน, roll, new block, เข้ารหัส JPEG/GIF
-src/divoom.js          client ของ Times Gate local API
-src/pusher.js          ส่งเฉพาะจอที่เปลี่ยน + สลับโหมดกราฟ
-src/server.js          หน้า preview, หน้า setup, /api, /gif, /chart
+src/render/kit.js      ฟอนต์, สี, ตัวเลข 3 มิติ, ตัวหนังสือ pixel, ตัดภาพ 640×128 เป็น 5 จอ
+src/render/price.js    ฉากราคา + จัดราคาเป็น 5 หลัก (k/M/B)
+src/render/scenes.js   ฉากอื่นๆ: CDC, halving, กราฟ 4 ปี, liq map, mempool, F&G, 21M, sats/$, ข่าว, new block
+src/engine.js          เรนเดอร์ฉากเป็น JPEG 5 ภาพ + cache
+src/divoom.js          client ของ Times Gate local API (ส่งทีละคำสั่ง เว้นช่วง)
+src/pusher.js          สลับฉาก + ส่งเฉพาะจอที่เปลี่ยน + กู้คืนเมื่อเครื่องหลุด
+src/server.js          หน้า preview, หน้า setup, /api, /scene/<ชื่อ>.png
 packaging/             ตัวสร้าง Windows zip + ไฟล์ .bat
 ```
 
-ฟอนต์: [Anton](https://github.com/googlefonts/AntonFont) และ [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License)
+ฟอนต์: [Anton](https://github.com/googlefonts/AntonFont), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) และ [Silkscreen](https://github.com/googlefonts/silkscreen) (SIL Open Font License)
 CDC ActionZone: แนวคิดจาก [Chaloke.com](https://www.chaloke.com) และ script โดย [piriya33](https://www.tradingview.com/u/piriya33/)

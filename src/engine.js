@@ -1,104 +1,70 @@
-// Holds the current screen specs and lazily renders/caches their animations.
+// Turns live data into scenes: each scene is one 640x128 picture, cut into five 128x128 JPEGs.
+// Renders are cached by a content key, so an unchanged scene costs nothing.
 import { createHash } from 'node:crypto';
-import { config } from './config.js';
-import { getState, getChartData } from './data.js';
-import { buildScreens, specKey } from './render/screens.js';
-import { renderSteady, renderStill, renderRoll, renderCelebrate, toGif } from './render/animate.js';
-import { renderChart } from './render/chart.js';
+import { getState, getDaily, getWeekly, getLiqData, getBackdrop } from './data.js';
+import { renderPrice, priceSlots } from './render/price.js';
+import { slice } from './render/kit.js';
+import * as scenes from './render/scenes.js';
 
-const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
+export const hashOf = (buf) => createHash('sha1').update(buf).digest('hex').slice(0, 12);
+
+/** Scene name -> renderer(state, opts). Returns a canvas, or null when its data is missing. */
+const RENDER = {
+  cdc: (st) => scenes.renderCdc(st, getDaily(120)),
+  halving: (st) => scenes.renderHalving(st),
+  chart: (st) => scenes.renderChart(st, getWeekly(208)),
+  liq: (st) => scenes.renderLiq(st, getLiqData()),
+  mempool: (st) => scenes.renderMempool(st),
+  feargreed: (st) => scenes.renderFearGreed(st),
+  supply: (st) => scenes.renderSupply(st),
+  moscow: (st) => scenes.renderMoscow(st),
+  news: (st, o) => scenes.renderNews(st, o.newsIndex ?? 0),
+  block: (st) => scenes.renderBlock(st),
+};
+export const SCENE_LIST = Object.keys(RENDER);
 
 export class Engine {
   constructor() {
     this.state = null;
-    this.specs = [];
-    this.hashes = [];
-    this.cache = new Map(); // hash -> { anim, gif }
-    this.chartCache = null; // { hash, anims, gifs[] }
+    this.cache = new Map(); // key -> { canvas, jpegs, hashes }
   }
 
   async tick() {
-    const state = await getState();
-    if (!state.ready) return null;
-    this.state = state;
-    this.specs = buildScreens(state);
-    this.hashes = this.specs.map((s) => hash(specKey(s) + config.frames + config.frameMs));
-    // drop renders that no longer match any live screen
-    for (const k of this.cache.keys()) if (!this.hashes.includes(k)) this.cache.delete(k);
-    return state;
+    const st = await getState();
+    if (!st.ready) return null;
+    this.state = st;
+    return st;
   }
 
-  entry(i) {
-    const h = this.hashes[i];
-    if (!this.cache.has(h)) this.cache.set(h, {});
-    return this.cache.get(h);
-  }
-
-  steady(i) {
-    const e = this.entry(i);
-    e.anim ??= renderSteady(this.specs[i], { frames: config.frames, frameMs: config.frameMs });
-    return e.anim;
-  }
-
-  gif(i) {
-    const e = this.entry(i);
-    e.gif ??= toGif(this.steady(i));
-    return e.gif;
-  }
-
-  /** Number of footer info pages on screen i. */
-  pageCount(i) {
-    return this.specs[i]?.pages.filter(Boolean).length || 1;
-  }
-
-  /** Still picture of screen i showing info page `page` (JPEG frame). */
-  still(i, page) {
-    const e = this.entry(i);
-    e.stills ??= new Map();
-    const p = page % this.pageCount(i);
-    if (!e.stills.has(p)) e.stills.set(p, renderStill(this.specs[i], p));
-    return e.stills.get(p);
-  }
-
-  roll(i, fromDigit, dir) {
-    return renderRoll(this.specs[i], fromDigit, dir);
-  }
-
-  celebrate(i) {
-    return renderCelebrate(this.specs[i]);
-  }
-
-  // --- chart mode ---------------------------------------------------------------
-
-  /** Hash of what the chart would show right now (changes with the live candle, ~0.1% steps). */
-  chartHash() {
-    const d = getChartData(config.chartDays);
-    if (!d) return null;
-    const last = d.candles[d.candles.length - 1];
-    return hash(JSON.stringify([config.chartDays, config.chartFrames, last.t, Math.round(Math.log(last.c) * 1000), d.zone]));
-  }
-
-  /** Five per-screen chart animations (cached until the chart content changes). */
-  chart() {
-    const h = this.chartHash();
-    if (!h) return null;
-    if (this.chartCache?.hash !== h) {
-      const d = getChartData(config.chartDays);
-      this.chartCache = {
-        hash: h,
-        anims: renderChart(d, this.state, { frames: config.chartFrames, frameMs: config.chartFrameMs }),
-        gifs: [],
-      };
+  #store(key, make) {
+    if (!this.cache.has(key)) {
+      const canvas = make();
+      if (!canvas) return null;
+      if (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value);
+      const jpegs = slice(canvas);
+      this.cache.set(key, { canvas, jpegs, hashes: jpegs.map(hashOf) });
     }
-    return this.chartCache;
+    return this.cache.get(key);
   }
 
-  chartGif(i) {
-    const c = this.chart();
-    if (!c) return null;
-    c.gifs[i] ??= toGif(c.anims[i]);
-    return c.gifs[i];
+  /** The price scene. flash = { screens: number[], color } tints digits that just changed. */
+  price(flash = null) {
+    const st = this.state;
+    if (!st) return null;
+    const zone = st.cdc?.d1?.zone ?? null;
+    const backdrop = getBackdrop(365);
+    const key = JSON.stringify(['price', priceSlots(st.price), zone, backdrop.length, backdrop.at(-1), flash]);
+    return this.#store(key, () => renderPrice(st, {
+      backdrop, zone, flash: flash && { screens: new Set(flash.screens), color: flash.color },
+    }));
+  }
+
+  /** Any scene. `stamp` sets how often it may re-render (callers pass a time bucket). */
+  scene(name, { stamp = 0, newsIndex = 0 } = {}) {
+    if (name === 'price') return this.price();
+    const fn = RENDER[name];
+    if (!fn || !this.state) return null;
+    const key = JSON.stringify([name, stamp, newsIndex, this.state.height]);
+    return this.#store(key, () => fn(this.state, { newsIndex }));
   }
 }
-
-export { toGif };

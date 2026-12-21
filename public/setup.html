@@ -26,6 +26,9 @@
   input[type=range] { padding:0; accent-color: var(--orange); }
   .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .row3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .scenes { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; margin: 6px 0 4px; }
+  .scenes label { display:flex; align-items:center; gap:8px; margin:0; font-size: 13px; color: inherit; cursor: pointer; }
+  .scenes input { width:auto; margin:0; }
   button { font: 13px JBM; color: var(--text); background:#15171b; border:1px solid #2a2e35; border-radius:8px; padding:10px 16px; cursor:pointer; }
   button:hover { border-color: var(--orange); }
   button.primary { background: var(--orange); color:#000; border-color: var(--orange); font-weight: bold; }
@@ -89,20 +92,18 @@
       <h2><b>3</b><span data-t="s3">หน้าตาและลูกเล่น</span></h2>
       <label><span data-t="bright">ความสว่าง</span> <span id="brightVal" class="muted"></span></label>
       <input type="range" id="DIVOOM_BRIGHTNESS" min="0" max="100" step="5">
+      <label data-t="scenesL">ฉากที่สลับกับราคา (เต็ม 5 จอ)</label>
+      <div class="scenes" id="scenesBox"></div>
       <div class="row3">
-        <div><label data-t="chartEvery">กราฟ CDC ทุกกี่นาที (0 = ปิด)</label><input id="CHART_EVERY_MIN" inputmode="decimal"></div>
-        <div><label data-t="chartSec">โชว์กราฟกี่วินาที</label><input id="CHART_SECONDS" inputmode="numeric"></div>
-        <div><label data-t="chartDays">กราฟย้อนหลังกี่วัน</label><input id="CHART_DAYS" inputmode="numeric"></div>
+        <div><label data-t="priceSec">โชว์ราคากี่วินาที</label><input id="PRICE_SECONDS" inputmode="numeric"></div>
+        <div><label data-t="sceneSec">โชว์แต่ละฉากกี่วินาที</label><input id="SCENE_SECONDS" inputmode="numeric"></div>
+        <div><label data-t="newBlock">เจอ block ใหม่ โชว์ "NEW BLOCK"</label>
+          <select id="NEW_BLOCK"><option value="on">On</option><option value="off">Off</option></select></div>
       </div>
-      <label data-t="anim">แบบการแสดงผล</label>
-      <select id="ANIMATION">
-        <option value="still" data-t="animStill">ภาพนิ่ง: เปลี่ยนเลขทันที ไม่ขึ้น loading เบาเครื่อง (แนะนำ)</option>
-        <option value="loop" data-t="animLoop">แอนิเมชันวนลูป: มีแสงวิ่ง แต่ขึ้น loading ทุกครั้งที่เลขเปลี่ยน และเครื่องทำงานหนัก</option>
-      </select>
       <div class="row">
-        <div><label data-t="fx">เอฟเฟกต์ตัวเลขหมุน / block ใหม่</label>
+        <div><label data-t="fx">ตัวเลขเปลี่ยน แฟลชเขียว/แดง</label>
           <select id="TRANSITIONS"><option value="on">On</option><option value="off">Off</option></select></div>
-        <div><label data-t="interval">อัปเดตทุกกี่วินาที</label><input id="PUSH_INTERVAL" inputmode="numeric"></div>
+        <div></div>
       </div>
       <label data-t="host">ใครเปิดหน้าเว็บนี้ได้บ้าง</label>
       <select id="HOST">
@@ -110,10 +111,8 @@
         <option value="0.0.0.0" data-t="hostLan">มือถือ/เครื่องอื่นในบ้านด้วย (Windows จะถาม Firewall ครั้งเดียว)</option>
       </select>
       <details><summary data-t="adv2">ขั้นสูง</summary>
-        <div class="row">
-          <div><label data-t="frames">เฟรมต่อลูป (น้อย = เบาเครื่อง, สูงสุด 59)</label><input id="FRAMES" inputmode="numeric"></div>
-          <div><label data-t="info">ส่งข้อมูลเล็กซ้ำไม่ถี่กว่า (วินาที)</label><input id="INFO_REFRESH" inputmode="numeric"></div>
-        </div>
+        <label data-t="newsFeed">ฟีดข่าว (RSS) ว่าง = Bitcoin Magazine</label>
+        <input id="NEWS_FEED" placeholder="https://bitcoinmagazine.com/.rss/full/">
         <label data-t="mempool">แหล่งข้อมูล mempool (ใส่โหนดตัวเองได้ เช่น Umbrel)</label>
         <input id="MEMPOOL_API" placeholder="https://mempool.space/api">
       </details>
@@ -121,7 +120,8 @@
 
     <div class="actions">
       <button class="primary" id="save" data-t="save">💾 บันทึกและเริ่มแสดงผล</button>
-      <button id="chartNow" data-t="chartNow">📈 โชว์กราฟตอนนี้</button>
+      <select id="sceneNow" style="width:auto"></select>
+      <button id="showNow" data-t="showNow">▶ โชว์ฉากนี้ตอนนี้</button>
       <a href="/" data-t="preview">ดูหน้า preview →</a>
       <span class="msg" id="saveMsg"></span>
     </div>
@@ -139,11 +139,10 @@ const T = {
     ip: 'Divoom IP', token: 'LocalToken', tokenh: 'LocalToken: Divoom app → your Times Gate → Settings → Device Information → number under the IP', guide: 'Install guide',
     adv: 'Advanced (Times Gate HW 402)', test: 'Test: show numbers on every screen',
     s2: 'Screen order', s2h: 'After the test you will see 0-4 on the screens. Pick what you see, left to right.',
-    s3: 'Look & effects', bright: 'Brightness', chartEvery: 'CDC chart every N minutes (0 = off)', chartSec: 'Show chart for (seconds)',
-    chartDays: 'Chart history (days)', fx: 'Digit roll / new-block effects', interval: 'Update every (seconds)', adv2: 'Advanced',
-    frames: 'Frames per loop (fewer = lighter, max 59)', info: 'Min seconds between small-text updates',
-    mempool: 'mempool API (point it at your own node, e.g. Umbrel)', save: '💾 Save and start', chartNow: '📈 Show chart now',
-    anim: 'Display style', animStill: 'Still pictures: digits change instantly, no "loading", light on the device (recommended)', animLoop: 'Looping animation: moving shine, but shows "loading" on every change and works the device hard',
+    s3: 'Look & scenes', bright: 'Brightness', scenesL: 'Scenes that take turns with the price (all 5 screens)',
+    priceSec: 'Show the price for (seconds)', sceneSec: 'Show each scene for (seconds)', newBlock: 'Show "NEW BLOCK" when one is found',
+    fx: 'Green/red flash when a digit changes', adv2: 'Advanced', newsFeed: 'News feed (RSS), empty = Bitcoin Magazine',
+    mempool: 'mempool API (point it at your own node, e.g. Umbrel)', save: '💾 Save and start', showNow: '▶ Show this scene now',
     host: 'Who can open these pages', hostLocal: 'Only this computer (recommended, no firewall prompt)', hostLan: 'Phones and other devices at home too (Windows asks once)',
     preview: 'Open preview →', foot: 'Everything runs on your own computer. No account, no fees. Data: mempool.space, Coinbase/Kraken/Bitstamp, bitnodes.io',
   },
@@ -168,7 +167,21 @@ const M = (k) => msgs[lang][k];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
-const fields = ['HOST', 'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'DIVOOM_BRIGHTNESS', 'CHART_SECONDS', 'CHART_DAYS', 'TRANSITIONS', 'ANIMATION', 'PUSH_INTERVAL', 'FRAMES', 'INFO_REFRESH', 'MEMPOOL_API'];
+const fields = ['HOST', 'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'DIVOOM_BRIGHTNESS', 'PRICE_SECONDS', 'SCENE_SECONDS', 'NEW_BLOCK', 'TRANSITIONS', 'NEWS_FEED', 'MEMPOOL_API'];
+
+// scene checkboxes (order = rotation order)
+const SCENES = [
+  ['cdc', 'CDC ActionZone 1D'], ['halving', 'Halving countdown'], ['chart', '4Y chart + 200W MA'], ['liq', 'Liquidation map (est.)'],
+  ['mempool', 'Mempool blocks'], ['feargreed', 'Fear & Greed'], ['supply', '21M mined'], ['moscow', 'Sats per dollar'], ['news', 'News'],
+];
+const scenesBox = $('scenesBox');
+for (const [k, name] of SCENES) {
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox" value="${k}" checked> ${name}`;
+  scenesBox.append(l);
+}
+const sceneSel = $('sceneNow');
+for (const [k, name] of [['price', 'Price'], ...SCENES, ['block', 'New block']]) sceneSel.add(new Option(name, k));
 
 // screen order selectors
 const orderEl = $('order');
@@ -183,12 +196,12 @@ function fill(s) {
   for (const k of fields) if ($(k)) $(k).value = s[k] ?? '';
   $('DIVOOM_BRIGHTNESS').value = s.DIVOOM_BRIGHTNESS === '' ? 80 : s.DIVOOM_BRIGHTNESS;
   $('brightVal').textContent = $('DIVOOM_BRIGHTNESS').value + '%';
-  $('CHART_EVERY_MIN').value = s.CHART_EVERY === '' ? 15 : Number(s.CHART_EVERY) / 60;
-  if (!s.CHART_SECONDS) $('CHART_SECONDS').value = 20;
-  if (!s.CHART_DAYS) $('CHART_DAYS').value = 90;
-  if (!s.PUSH_INTERVAL) $('PUSH_INTERVAL').value = 15;
+  if (!s.PRICE_SECONDS) $('PRICE_SECONDS').value = 60;
+  if (!s.SCENE_SECONDS) $('SCENE_SECONDS').value = 15;
+  if (!s.NEW_BLOCK) $('NEW_BLOCK').value = 'on';
+  const on = s.SCENES ? s.SCENES.split(',') : SCENES.map(([k]) => k);
+  scenesBox.querySelectorAll('input').forEach((c) => (c.checked = on.includes(c.value)));
   if (!s.TRANSITIONS) $('TRANSITIONS').value = 'on';
-  if (!s.ANIMATION) $('ANIMATION').value = 'still';
   if (!s.HOST) $('HOST').value = '127.0.0.1';
   (s.SCREEN_ORDER || '0,1,2,3,4').split(',').forEach((v, i) => orderSelects[i] && (orderSelects[i].value = v.trim()));
 }
@@ -197,7 +210,7 @@ $('DIVOOM_BRIGHTNESS').oninput = () => ($('brightVal').textContent = $('DIVOOM_B
 function collect() {
   const o = {};
   for (const k of fields) if ($(k)) o[k] = $(k).value.trim();
-  o.CHART_EVERY = String(Math.round(Number($('CHART_EVERY_MIN').value || 0) * 60));
+  o.SCENES = [...scenesBox.querySelectorAll('input:checked')].map((c) => c.value).join(',') || 'none';
   o.SCREEN_ORDER = orderSelects.map((s) => s.value).join(',');
   return o;
 }
@@ -253,7 +266,7 @@ $('save').onclick = async () => {
   const j = await post('/api/setup/settings', collect());
   $('saveMsg').innerHTML = j.ok ? `<span class="ok">${M('saved')}</span>` : `<span class="err">${esc(j.error)}</span>`;
 };
-$('chartNow').onclick = () => post('/api/setup/chart-now');
+$('showNow').onclick = () => post('/api/setup/show-scene', { name: sceneSel.value });
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Device helpers shared by the CLI and the setup page: LAN discovery and the "which screen is
 // which" test pattern.
 import { createCanvas } from '@napi-rs/canvas';
-import './render/draw.js'; // registers fonts
+import './render/kit.js'; // registers fonts
 
 /**
  * Ask Divoom's cloud which devices share this network's public IP. This is a convenience only:

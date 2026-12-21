@@ -1,86 +1,51 @@
-// Render all five screens to ./out (GIFs + a contact-sheet PNG) without a device.
-// Usage: npm run render [-- --price 104624] [-- --demo]
+// Render every scene to ./out without a device: one PNG per scene (640x128, all 5 screens),
+// a contact sheet, and a sheet of price formats.
+// Usage: npm run render [-- --price 104624]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { ROOT, config } from '../config.js';
-import { getState, getChartData } from '../data.js';
-import { renderChart } from '../render/chart.js';
-import { buildScreens } from '../render/screens.js';
-import { renderSteady, renderRoll, renderCelebrate, toGif } from '../render/animate.js';
-import { drawFrame, SIZE } from '../render/draw.js';
+import { createCanvas } from '@napi-rs/canvas';
+import { ROOT } from '../config.js';
+import { getState } from '../data.js';
+import { Engine, SCENE_LIST } from '../engine.js';
+import { renderPrice } from '../render/price.js';
+import { C } from '../render/kit.js';
 
 const args = process.argv.slice(2);
 const arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-
 const out = join(ROOT, 'out');
 mkdirSync(out, { recursive: true });
 
-const state = await getState({ force: true });
-if (arg('--price')) state.price = Number(arg('--price'));
-const specs = buildScreens(state);
+// The slower sources (long history, news, ...) need a moment on the first call.
+await getState({ force: true });
+await new Promise((r) => setTimeout(r, 5000));
+const engine = new Engine();
+await engine.tick();
+if (arg('--price')) engine.state.price = Number(arg('--price'));
 
-for (const spec of specs) {
-  const anim = renderSteady(spec, { frames: config.frames, frameMs: config.frameMs });
-  writeFileSync(join(out, `screen-${spec.index}.gif`), toGif(anim));
-}
-// Extra one-shot animations, for previewing the effects.
-writeFileSync(join(out, 'fx-roll-up.gif'), toGif(renderRoll(specs[4], String((+specs[4].digit + 9) % 10), 1)));
-writeFileSync(join(out, 'fx-roll-down.gif'), toGif(renderRoll(specs[3], String((+specs[3].digit + 1) % 10), -1)));
-writeFileSync(join(out, 'fx-new-block.gif'), toGif(renderCelebrate(specs[1])));
-
-// Contact sheet: rows at several loop phases, scaled 3x, laid out like the gate.
-const scale = 3, gap = 12, phases = [0.02, 0.2, 0.55];
-const sheet = createCanvas(5 * SIZE * scale + 6 * gap, phases.length * (SIZE * scale + gap) + gap);
-const sctx = sheet.getContext('2d');
-sctx.fillStyle = '#111';
-sctx.fillRect(0, 0, sheet.width, sheet.height);
-sctx.imageSmoothingEnabled = false;
-const tile = createCanvas(SIZE, SIZE);
-const tctx = tile.getContext('2d');
-phases.forEach((t, row) => {
-  specs.forEach((spec, i) => {
-    drawFrame(tctx, spec, t);
-    sctx.drawImage(tile, gap + i * (SIZE * scale + gap), gap + row * (SIZE * scale + gap), SIZE * scale, SIZE * scale);
+const GAP = 8; // drawn bezel between screens on the sheets
+function sheet(rows, file) {
+  const c = createCanvas(5 * 128 + 4 * GAP + 20, rows.length * 142 + 6);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#16161a';
+  ctx.fillRect(0, 0, c.width, c.height);
+  rows.forEach((cv, r) => {
+    for (let i = 0; i < 5; i++) ctx.drawImage(cv, i * 128, 0, 128, 128, 10 + i * (128 + GAP), 8 + r * 142, 128, 128);
   });
-});
-writeFileSync(join(out, 'sheet.png'), sheet.encodeSync('png'));
-
-// How the layout adapts as the price grows: $46,262 -> $123.45k -> $1.2345M -> $12.345M
-{
-  const prices = [46262, 123456, 1234567, 12345678];
-  const fs = createCanvas(5 * SIZE * 2 + 6 * 6, prices.length * (SIZE * 2 + 6) + 6);
-  const fc = fs.getContext('2d');
-  fc.fillStyle = '#111';
-  fc.fillRect(0, 0, fs.width, fs.height);
-  prices.forEach((price, r) => {
-    buildScreens({ ...state, price }).forEach((spec, i) => {
-      drawFrame(tctx, spec, 0.02);
-      fc.drawImage(tile, 6 + i * (SIZE * 2 + 6), 6 + r * (SIZE * 2 + 6), SIZE * 2, SIZE * 2);
-    });
-  });
-  writeFileSync(join(out, 'formats.png'), fs.encodeSync('png'));
+  writeFileSync(join(out, file), c.encodeSync('png'));
 }
 
-// Chart mode: the 5 slices side by side at a few moments of the loop.
-const chartData = getChartData(120);
-if (chartData) {
-  const anims = renderChart(chartData, state, { frames: config.chartFrames, frameMs: config.chartFrameMs });
-  anims.forEach((a, i) => writeFileSync(join(out, `chart-${i}.gif`), toGif(a)));
-  const at = [0.1, 0.25, 0.7].map((t) => Math.floor(t * config.chartFrames));
-  const cs = createCanvas(5 * SIZE * 2 + 6 * 6, at.length * (SIZE * 2 + 6) + 6);
-  const cc = cs.getContext('2d');
-  cc.fillStyle = '#111';
-  cc.fillRect(0, 0, cs.width, cs.height);
-  cc.imageSmoothingEnabled = false;
-  for (const [r, f] of at.entries()) {
-    for (let i = 0; i < 5; i++) {
-      const img = await loadImage(anims[i].frames[f].jpeg);
-      cc.drawImage(img, 6 + i * (SIZE * 2 + 6), 6 + r * (SIZE * 2 + 6), SIZE * 2, SIZE * 2);
-    }
-  }
-  writeFileSync(join(out, 'chart-sheet.png'), cs.encodeSync('png'));
+const rows = [];
+for (const name of ['price', ...SCENE_LIST]) {
+  const pic = engine.scene(name);
+  if (!pic) { console.log(`${name}: no data yet, skipped`); continue; }
+  writeFileSync(join(out, `scene-${name}.png`), pic.canvas.encodeSync('png'));
+  rows.push(pic.canvas);
 }
+sheet(rows, 'sheet.png');
 
-console.log(`price $${state.price}  height ${state.height}  fees ${JSON.stringify(state.fees)}`);
-console.log(`wrote ${out}`);
+// price formats: below $100k, above $100k (k), above $1M (M)
+const st = engine.state;
+sheet([46262, 123456, 1234567, 12345678].map((price) => renderPrice({ ...st, price }, { zone: st.cdc?.d1?.zone })), 'formats.png');
+sheet([renderPrice(st, { zone: st.cdc?.d1?.zone, flash: { screens: new Set([3, 4]), color: C.green } })], 'flash.png');
+console.log(`wrote ${rows.length} scenes to ${out}`);
+process.exit(0);

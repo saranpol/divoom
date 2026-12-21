@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { priceSlots } from '../src/render/screens.js';
+import { priceSlots } from '../src/render/price.js';
 
 const show = (p) => {
   const r = priceSlots(p);

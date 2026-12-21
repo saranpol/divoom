@@ -19,11 +19,14 @@ if (existsSync(envFile)) {
 export const DATA_DIR = process.env.DATA_DIR || ROOT;
 const SETTINGS_FILE = join(DATA_DIR, 'settings.json');
 
+/** Scenes that can rotate with the price, in their default order. */
+export const SCENE_NAMES = ['cdc', 'halving', 'chart', 'liq', 'mempool', 'feargreed', 'supply', 'moscow', 'news'];
+const DEFAULT_SCENES = SCENE_NAMES;
+
 /** Settings the /setup page may change (everything else is env-only). */
 export const EDITABLE = [
-  'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'SCREEN_ORDER', 'DIVOOM_BRIGHTNESS', 'DIVOOM_MODE',
-  'PUSH_INTERVAL', 'INFO_REFRESH', 'FRAMES', 'FRAME_MS', 'TRANSITIONS', 'ANIMATION', 'PAGE_SECONDS',
-  'CHART_EVERY', 'CHART_SECONDS', 'CHART_DAYS', 'PUBLIC_URL', 'MEMPOOL_API', 'HOST',
+  'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'SCREEN_ORDER', 'DIVOOM_BRIGHTNESS',
+  'SCENES', 'PRICE_SECONDS', 'SCENE_SECONDS', 'NEW_BLOCK', 'TRANSITIONS', 'NEWS_FEED', 'MEMPOOL_API', 'HOST',
 ];
 
 function readSettings() {
@@ -41,7 +44,6 @@ function build(v) {
     // 127.0.0.1 = only this computer can open the pages, so Windows never asks for a firewall
     // exception (talking *to* the Divoom needs none). 0.0.0.0 = phones/PCs on the LAN can too.
     host: s('HOST', '127.0.0.1'),
-    publicUrl: s('PUBLIC_URL', '').replace(/\/$/, ''),
     setupEnabled: s('SETUP', 'on') !== 'off',
 
     divoom: {
@@ -49,34 +51,20 @@ function build(v) {
       port: n('DIVOOM_PORT', 80),
       path: s('DIVOOM_PATH', '/post'), // Times Gate HW 402 uses port 9000 + /divoom_api
       token: s('DIVOOM_TOKEN', '').trim(), // LocalToken from the Divoom app (integer)
-      // "frames": push JPEG frames with Draw/SendHttpGif (works everywhere on the LAN)
-      // "url":    tell the device to download GIFs from PUBLIC_URL with Device/PlayGif
-      mode: s('DIVOOM_MODE', 'frames'),
       // Physical screen order, left to right. Change if your gate maps LCDs differently.
       order: s('SCREEN_ORDER', '0,1,2,3,4').split(',').map(Number),
       brightness: s('DIVOOM_BRIGHTNESS', ''),
     },
 
-    pushIntervalMs: n('PUSH_INTERVAL', 15) * 1000,
-    infoRefreshMs: n('INFO_REFRESH', 60) * 1000, // min gap between re-sends for small-text-only changes
-    // "still": every screen is one still picture. Updates show at once (no "loading" screen) and
-    //          the gate gets very little data. The digit roll and the info pages are sent as a
-    //          few quick stills in a row.
-    // "loop":  every screen is a looping animation (glow, shine). Each update makes the gate show
-    //          "loading" while the frames upload, and it is much heavier for the device.
-    animation: s('ANIMATION', 'still') === 'loop' ? 'loop' : 'still',
-    pageSeconds: Math.max(5, n('PAGE_SECONDS', 20)), // still mode: time per footer info page
-    frames: Math.min(59, n('FRAMES', 24)), // loop mode; device limit: PicNum < 60
-    frameMs: n('FRAME_MS', 200),
-    transitions: s('TRANSITIONS', 'on') !== 'off',
-
-    // Chart mode: every CHART_EVERY seconds the price makes way for a 5-screen CDC chart
-    // for CHART_SECONDS, then comes back. CHART_EVERY=0 turns it off.
-    chartEverySec: n('CHART_EVERY', 900),
-    chartSeconds: n('CHART_SECONDS', 20),
-    chartDays: Math.max(30, Math.min(400, n('CHART_DAYS', 90))),
-    chartFrames: Math.min(59, n('CHART_FRAMES', 24)),
-    chartFrameMs: n('CHART_FRAME_MS', 200),
+    // The price shows for PRICE_SECONDS, then one of SCENES (in turn) for SCENE_SECONDS, then the
+    // price again. Every screen is one still picture: changes show at once, without the gate's
+    // "loading" screen, and the gate gets very little work.
+    scenes: s('SCENES', DEFAULT_SCENES.join(',')).split(',').map((x) => x.trim().toLowerCase()).filter((x) => SCENE_NAMES.includes(x)),
+    priceSeconds: Math.max(10, n('PRICE_SECONDS', 60)),
+    sceneSeconds: Math.max(5, n('SCENE_SECONDS', 15)),
+    newBlock: s('NEW_BLOCK', 'on') !== 'off', // show "NEW BLOCK" for a few seconds when one is found
+    transitions: s('TRANSITIONS', 'on') !== 'off', // green/red flash when a price digit changes
+    newsFeed: s('NEWS_FEED', '').trim(), // RSS feed for the news scene (default: Bitcoin Magazine)
 
     mempoolApi: s('MEMPOOL_API', 'https://mempool.space/api').replace(/\/$/, ''),
   };

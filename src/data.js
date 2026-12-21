@@ -5,10 +5,16 @@ import { actionZone } from './cdc.js';
 
 const UA = { 'User-Agent': 'divoom-btc-gate/1.0', Accept: 'application/json' };
 
-async function getJson(url) {
-  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000), redirect: 'follow' });
+async function getJson(url, ms = 8000) {
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms), redirect: 'follow' });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   return res.json();
+}
+
+async function getText(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': UA['User-Agent'] }, signal: AbortSignal.timeout(10000), redirect: 'follow' });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res.text();
 }
 
 const M = () => config.mempoolApi; // read live: it can change from the setup page
@@ -50,11 +56,12 @@ function fetchChain() {
   return firstOf('chain', [
     // mempool.space API (or your own mempool instance)
     async () => {
-      const [fees, blocks, mempool, diff] = await Promise.all([
+      const [fees, blocks, mempool, diff, projected] = await Promise.all([
         getJson(`${M()}/v1/fees/recommended`),
         getJson(`${M()}/v1/blocks`),
         getJson(`${M()}/mempool`),
         getJson(`${M()}/v1/difficulty-adjustment`).catch(() => null),
+        getJson(`${M()}/v1/fees/mempool-blocks`).catch(() => null),
       ]);
       const tip = blocks[0];
       return {
@@ -64,6 +71,13 @@ function fetchChain() {
         tipPool: tip.extras?.pool?.name ?? null,
         tipTxCount: tip.tx_count,
         mempool: { count: mempool.count, vsize: mempool.vsize, totalFee: mempool.total_fee },
+        projected: projected?.slice(0, 8).map((b) => ({
+          medianFee: b.medianFee, minFee: b.feeRange?.[0], maxFee: b.feeRange?.[b.feeRange.length - 1],
+          nTx: b.nTx, vsize: b.blockVSize, totalFees: b.totalFees,
+        })) ?? null,
+        tipSize: tip.size ?? null,
+        tipFees: tip.extras?.totalFees ?? null,
+        tipMedianFee: tip.extras?.medianFee ?? null,
         difficulty: diff && {
           progress: diff.progressPercent,
           change: diff.difficultyChange,
@@ -140,6 +154,98 @@ async function fetchCandles() {
   throw lastErr ?? new Error('no candle source');
 }
 
+/** ~4.5 years of daily candles (for the 4-year chart, colored by the daily CDC zone). */
+async function fetchLongDaily() {
+  const now = Math.floor(Date.now() / 1000);
+  return firstOf('long daily', [
+    async () => {
+      const page = (end, limit) => getJson(`https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=86400&limit=${limit}&end=${end}`, 15000)
+        .then((b) => b.data.ohlc.map((r) => ({ t: +r.timestamp, o: +r.open, h: +r.high, l: +r.low, c: +r.close })));
+      const recent = await page(now, 1000);
+      const older = await page(recent[0].t - 86400, 650);
+      return { long: [...older, ...recent] };
+    },
+    async () => {
+      const out = [];
+      for (let p = 0; p < 6; p++) {
+        const end = now - p * 300 * 86400;
+        const start = end - 300 * 86400;
+        const rows = await getJson(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=${start}&end=${end}`, 15000);
+        out.push(...rows.map((r) => ({ t: r[0], l: r[1], h: r[2], o: r[3], c: r[4] })));
+      }
+      return { long: out };
+    },
+  ]).then((v) => ({ long: dedupe(v.long) }));
+}
+
+/** Weekly candles back to 2013 (for the 200-week moving average). */
+async function fetchWeekly() {
+  const k = await getJson('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=10080', 15000);
+  if (k.error?.length) throw new Error(k.error.join());
+  const rows = Object.entries(k.result).find(([key]) => key !== 'last')[1];
+  return { weekly: rows.map((r) => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] })) };
+}
+
+/** Hourly candles with volume, ~30 days (for the estimated liquidation map). */
+function fetchHourly() {
+  return firstOf('hourly', [
+    async () => {
+      const k = await getJson('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60', 15000);
+      if (k.error?.length) throw new Error(k.error.join());
+      const rows = Object.entries(k.result).find(([key]) => key !== 'last')[1];
+      return { hourly: rows.map((r) => ({ t: r[0], h: +r[2], l: +r[3], c: +r[4], v: +r[6] })) };
+    },
+    async () => {
+      const b = await getJson('https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=3600&limit=720', 15000);
+      return { hourly: b.data.ohlc.map((r) => ({ t: +r.timestamp, h: +r.high, l: +r.low, c: +r.close, v: +r.volume })) };
+    },
+  ]);
+}
+
+/** Futures open interest in BTC (Binance, else OKX). */
+function fetchOpenInterest() {
+  return firstOf('open interest', [
+    async () => ({ oiBtc: +(await getJson('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT')).openInterest, oiSource: 'Binance' }),
+    async () => ({ oiBtc: +(await getJson('https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP')).data[0].oiCcy, oiSource: 'OKX' }),
+  ]);
+}
+
+/** Crypto Fear & Greed index, last 30 days (alternative.me). */
+async function fetchFearGreed() {
+  const j = await getJson('https://api.alternative.me/fng/?limit=30');
+  const days = j.data.map((d) => ({ v: +d.value, label: d.value_classification, t: +d.timestamp })).reverse();
+  return { fng: days };
+}
+
+const decode = (s) => s
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+  .replace(/&#8217;|&#x2019;|&rsquo;/g, "'").replace(/&#8216;|&lsquo;/g, "'").replace(/&#8220;|&#8221;|&ldquo;|&rdquo;/g, '"')
+  .replace(/&#8211;|&#8212;|&ndash;|&mdash;/g, '-').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-')
+  .trim();
+
+/** Latest headlines from a Bitcoin news RSS feed (NEWS_FEED, default Bitcoin Magazine). */
+async function fetchNews() {
+  const feeds = [config.newsFeed, 'https://bitcoinmagazine.com/.rss/full/'].filter(Boolean);
+  return firstOf('news', feeds.map((url) => async () => {
+    const xml = await getText(url);
+    const channel = decode((xml.match(/<channel>[\s\S]*?<title>([\s\S]*?)<\/title>/) ?? [])[1] ?? '');
+    const items = [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)].slice(0, 10).map(([it]) => ({
+      title: decode((it.match(/<title>([\s\S]*?)<\/title>/) ?? [])[1] ?? ''),
+      t: Date.parse((it.match(/<pubDate>([\s\S]*?)<\/pubDate>/) ?? [])[1] ?? '') / 1000 || null,
+    })).filter((x) => x.title);
+    if (!items.length) throw new Error(`no items in ${url}`);
+    return { news: items, newsSource: channel || new URL(url).hostname };
+  }));
+}
+
+function dedupe(candles) {
+  const m = new Map();
+  for (const k of candles) m.set(k.t, k);
+  return [...m.values()].sort((a, b) => a.t - b.t);
+}
+
 // --- poller -----------------------------------------------------------------------
 
 const sources = [
@@ -148,6 +254,12 @@ const sources = [
   { key: 'hash', fn: fetchHashrate, everyMs: 10 * 60_000 },
   { key: 'nodes', fn: fetchNodes, everyMs: 30 * 60_000 },
   { key: 'candles', fn: fetchCandles, everyMs: 15 * 60_000 },
+  { key: 'longDaily', fn: fetchLongDaily, everyMs: 6 * 3600_000 },
+  { key: 'weekly', fn: fetchWeekly, everyMs: 6 * 3600_000 },
+  { key: 'hourly', fn: fetchHourly, everyMs: 15 * 60_000 },
+  { key: 'oi', fn: fetchOpenInterest, everyMs: 10 * 60_000 },
+  { key: 'fng', fn: fetchFearGreed, everyMs: 60 * 60_000 },
+  { key: 'news', fn: fetchNews, everyMs: 30 * 60_000 },
 ];
 
 const cache = {};
@@ -179,6 +291,21 @@ export async function getState({ force = false } = {}) {
 }
 
 const HALVING_INTERVAL = 210_000;
+
+/** BTC mined up to and including block `height` (exact, in sats then BTC). */
+function minedSupply(height) {
+  let sats = 0n;
+  const blocks = BigInt(height + 1);
+  for (let e = 0n; ; e++) {
+    const reward = (50n * 100_000_000n) >> e;
+    if (reward === 0n) break;
+    const start = e * 210_000n;
+    if (blocks <= start) break;
+    const n = blocks - start < 210_000n ? blocks - start : 210_000n;
+    sats += n * reward;
+  }
+  return Number(sats) / 1e8;
+}
 
 const DAY = 86400;
 
@@ -213,10 +340,16 @@ function cdcSummary(candles) {
   return { zone: z.zone, zoneBars: z.zoneBars, trend: z.trend, trendBars: z.trendBars, fast: z.fast, slow: z.slow };
 }
 
-/** Full series for the chart (last `n` daily candles with CDC colors and EMA lines). */
-export function getChartData(n = 120) {
-  const daily = liveDaily(cache.candles?.daily, cache.price?.price);
-  if (!daily) return null;
+/** All daily candles we have (long history + the fresher 2-year feed), live price folded in. */
+function allDaily() {
+  const merged = dedupe([...(cache.longDaily?.long ?? []), ...(cache.candles?.daily ?? [])]);
+  return merged.length ? liveDaily(merged, cache.price?.price) : null;
+}
+
+/** Daily candles with CDC ActionZone series (daily timeframe), last `n` days. */
+export function getDaily(n = 120) {
+  const daily = allDaily();
+  if (!daily || daily.length < 60) return null;
   const z = actionZone(daily);
   const from = Math.max(0, daily.length - n);
   return {
@@ -230,6 +363,45 @@ export function getChartData(n = 120) {
     trend: z.trend,
     trendBars: z.trendBars,
   };
+}
+
+/** Weekly candles for the last `weeks` weeks, each colored by the daily CDC zone at its last day,
+ *  plus the 200-week moving average. */
+export function getWeekly(weeks = 208) {
+  const daily = allDaily();
+  if (!daily || daily.length < 60) return null;
+  const z = actionZone(daily);
+  const zoneAt = new Map(daily.map((d, i) => [d.t, z.series.zones[i]]));
+  let wk = cache.weekly?.weekly?.slice() ?? toWeekly(daily);
+  // fold the live price into the current week
+  wk = dedupe([...wk.filter((w) => w.t < toWeekly(daily.slice(-8)).at(-1).t), ...toWeekly(daily.slice(-8)).slice(-1)]);
+  const closes = wk.map((w) => w.c);
+  const ma200 = closes.map((_, i) => (i >= 199 ? closes.slice(i - 199, i + 1).reduce((a, b) => a + b, 0) / 200 : null));
+  const from = Math.max(0, wk.length - weeks);
+  const zoneOfWeek = (w) => {
+    for (let d = 6; d >= 0; d--) { const zz = zoneAt.get(w.t + d * DAY); if (zz) return zz; }
+    return null;
+  };
+  return {
+    candles: wk.slice(from).map((w) => ({ ...w, zone: zoneOfWeek(w) })),
+    ma200: ma200.slice(from),
+    ath: Math.max(...daily.map((d) => d.h)),
+  };
+}
+
+/** Inputs for the estimated liquidation map. */
+export function getLiqData() {
+  const hourly = cache.hourly?.hourly;
+  if (!hourly?.length || !cache.price?.price) return null;
+  return { hourly, price: cache.price.price, oiBtc: cache.oi?.oiBtc ?? null, oiSource: cache.oi?.oiSource ?? null };
+}
+
+/** Sparkline for the price background: daily closes of the last `n` days (no live point, so it
+ *  only changes once a day). */
+export function getBackdrop(n = 365) {
+  const merged = dedupe([...(cache.longDaily?.long ?? []), ...(cache.candles?.daily ?? [])]);
+  const today = Math.floor(Date.now() / 1000 / DAY) * DAY;
+  return merged.filter((d) => d.t < today).slice(-n).map((d) => d.c);
 }
 
 function buildState() {
@@ -283,6 +455,14 @@ function buildState() {
       if (!daily) return null;
       return { d1: cdcSummary(daily), w1: cdcSummary(toWeekly(daily)) };
     })(),
+    fng: cache.fng?.fng ?? null,
+    news: cache.news?.news ?? null,
+    newsSource: cache.news?.newsSource ?? null,
+    projected: c.projected ?? null,
+    tipSize: c.tipSize ?? null,
+    tipFees: c.tipFees ?? null,
+    tipMedianFee: c.tipMedianFee ?? null,
+    supply: height != null ? minedSupply(height) : null,
     fetchedAt: Date.now(),
   };
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>₿ Times Gate: Bitcoin ticker for Divoom</title>
-<meta name="description" content="Live Bitcoin price, one giant digit per screen, for the Divoom Times Gate. Blocks, fees, hashrate and nodes from mempool.space.">
+<meta name="description" content="Live Bitcoin price, one giant digit per screen, for the Divoom Times Gate, with CDC ActionZone, halving countdown, 4-year chart, liquidation map, mempool blocks, Fear &amp; Greed and news.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23F7931A'/><text x='50' y='74' font-size='68' text-anchor='middle' font-family='Arial' font-weight='bold' fill='white'>₿</text></svg>">
 <style>
   @font-face { font-family: Anton; src: url('/fonts/Anton-Regular.ttf'); font-display: swap; }
@@ -49,7 +49,7 @@
     position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: #000;
     box-shadow: 0 0 0 2px #000, 0 0 0 3px #26292f, 0 10px 30px rgba(0,0,0,.6);
   }
-  .screen img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; transition: opacity .35s ease; }
+  .screen .pic { position: absolute; inset: 0; background-size: 500% 100%; image-rendering: pixelated; transition: opacity .35s ease; }
   .screen::after { /* glass reflection */
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(125deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 38%);
@@ -97,18 +97,14 @@
   <section class="stats" id="stats"></section>
 
   <div class="row">
-    <div class="fx">
-      <button data-fx="up">▲ Price tick up</button>
-      <button data-fx="down">▼ Price tick down</button>
-      <button data-fx="block">⛏ New block</button>
-      <button data-fx="chart">📈 CDC chart</button>
+    <div class="fx" id="sceneButtons">
       <a id="setupLink" href="/setup" hidden><button>⚙ Setup</button></a>
     </div>
-    <div class="note">Data: mempool.space · Kraken/Coinbase · bitnodes.io · CDC ActionZone V3</div>
+    <div class="note" id="sceneNote"></div>
   </div>
 
   <footer>
-    <span>Each screen is a 128×128 animated loop pushed to the Divoom Times Gate over its local API.</span>
+    <span>Each screen is a 128×128 still picture sent to the Divoom Times Gate over its local API. Data: mempool.space · Kraken/Coinbase/Bitstamp · alternative.me · Binance/OKX · Bitcoin Magazine.</span>
     <a href="https://github.com/saranpol/divoom" rel="noopener">Free &amp; open source · setup guide →</a>
   </footer>
 </main>
@@ -116,27 +112,32 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const screensEl = $('#screens');
-const hashes = [];
-const imgs = [];
-let busy = false;
-
+const pics = [];
 for (let i = 0; i < 5; i++) {
   const d = document.createElement('div');
   d.className = 'screen';
-  const a = new Image(), b = new Image();
-  a.alt = b.alt = `screen ${i + 1}`;
+  const a = document.createElement('div'), b = document.createElement('div');
+  a.className = b.className = 'pic';
+  a.style.backgroundPosition = b.style.backgroundPosition = `${i * 25}% 0`;
   b.style.opacity = 0;
   d.append(a, b);
   screensEl.append(d);
-  imgs.push([a, b]);
+  pics.push([a, b]);
 }
 
-// Crossfade to a new GIF once it has loaded.
-function swap(i, src) {
-  const [a, b] = imgs[i];
-  const [front, back] = a.style.opacity === '0' ? [b, a] : [a, b];
-  back.onload = () => { back.style.opacity = 1; front.style.opacity = 0; };
-  back.src = src;
+// Show a 640x128 scene picture across the five screens, crossfading screen by screen
+// (the real gate also receives them one after another).
+let shownUrl = null;
+function showUrl(url) {
+  if (url === shownUrl) return;
+  shownUrl = url;
+  const img = new Image();
+  img.onload = () => pics.forEach(([a, b], i) => setTimeout(() => {
+    const [front, back] = a.style.opacity === '0' ? [b, a] : [a, b];
+    back.style.backgroundImage = `url("${url}")`;
+    back.style.opacity = 1; front.style.opacity = 0;
+  }, i * 180));
+  img.src = url;
 }
 
 const fmt = (n, d = 0) => n == null ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -157,69 +158,66 @@ function renderStats(st) {
   const ch = st.change24h;
   const eh = st.hashrate ? st.hashrate / 1e18 : null;
   const since = st.sinceBlockSec != null ? Math.floor(st.sinceBlockSec / 60) : null;
+  const fg = st.fng?.at(-1);
   $('#stats').innerHTML = [
     card('BTC / USD', '$' + fmt(st.price), ch == null ? '' : `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)}% 24h</span>`),
     zoneCard('CDC ActionZone 1D', st.cdc?.d1, 'd'),
     zoneCard('CDC ActionZone 1W', st.cdc?.w1, 'w'),
+    card('Fear &amp; Greed', fg ? fg.v : '—', fg ? fg.label : ''),
     card('Moscow time', fmt(st.satsPerDollar), 'sats per dollar', 'gold'),
     card('Block height', fmt(st.height), since == null ? '' : `${since} min ago${st.tipPool ? ' · ' + st.tipPool : ''}`),
     card('Fees sat/vB', st.fees ? `${st.fees.fast} · ${st.fees.halfHour} · ${st.fees.hour}` : '—', 'next · 30m · 1h'),
-    card('Mempool', st.mempool ? fmt(st.mempool.count) : '—', st.mempool ? `${(st.mempool.vsize / 1e6).toFixed(1)} vMB` : ''),
     card('Hashrate', eh == null ? '—' : fmt(eh) + ' EH/s', st.difficulty ? `next adj ${st.difficulty.change >= 0 ? '+' : ''}${st.difficulty.change.toFixed(2)}%` : ''),
-    card('Reachable nodes', fmt(st.nodes), st.lnNodes ? `${fmt(st.lnNodes)} lightning nodes` : ''),
     card('Halving', st.halving?.daysLeft != null ? fmt(st.halving.daysLeft) + ' days' : '—', st.halving ? `${fmt(st.halving.blocksLeft)} blocks · ${fmt(st.halving.progress, 1)}%` : '', 'gold'),
+    card('Mined', st.supply ? fmt(st.supply) : '—', st.supply ? `${(st.supply / 21e6 * 100).toFixed(2)}% of 21M` : '', 'gold'),
   ].join('');
 }
 
-let chart = null;
-let chartHash = null;
+const NAMES = { price: '₿ Price', cdc: '🟢 CDC', halving: '⏳ Halving', chart: '📈 4Y chart', liq: '💥 Liq map', mempool: '🧱 Mempool', feargreed: '😱 Fear & Greed', supply: '21M', moscow: '🕰 Sats/$', news: '📰 News', block: '⛏ New block' };
+let setupOk = false, local = null, buttonsMade = false;
+function makeButtons(all) {
+  if (buttonsMade) return;
+  buttonsMade = true;
+  const box = $('#sceneButtons');
+  for (const name of ['price', ...all, 'block']) {
+    const b = document.createElement('button');
+    b.textContent = NAMES[name] || name;
+    b.onclick = async () => {
+      // On the home network this also switches the real gate; elsewhere it only previews here.
+      if (setupOk) await fetch('/api/setup/show-scene', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => {});
+      local = { name, until: Date.now() + 15000 };
+      showUrl(`/scene/${name}.png?v=${Date.now()}`);
+    };
+    box.insertBefore(b, $('#setupLink'));
+  }
+}
+
+let lastScene = null, lastStamp = 0;
 async function poll() {
   try {
     const r = await fetch('/api/state', { cache: 'no-store' });
     const j = await r.json();
-    const { state, screens } = j;
-    if (!state) throw new Error('no data yet');
-    chart = j.chart;
+    if (!j.state) throw new Error('no data yet');
+    setupOk = j.setup;
     $('#setupLink').hidden = !j.setup;
-    if (!busy) screens.forEach((h, i) => { if (h !== hashes[i]) { hashes[i] = h; swap(i, `/gif/${i}/${h}.gif`); } });
-    renderStats(state);
+    makeButtons(j.allScenes || []);
+    const scene = local && Date.now() < local.until ? local.name : j.scene || 'price';
+    // refresh the picture when the scene changes, and every few seconds for live data
+    if (scene !== lastScene || Date.now() - lastStamp > 5000) {
+      lastScene = scene; lastStamp = Date.now();
+      showUrl(`/scene/${scene}.png?v=${Math.floor(Date.now() / 5000)}`);
+    }
+    $('#sceneNote').textContent = `now: ${NAMES[scene] || scene} · price ${j.priceSeconds}s, then one of ${j.scenes.length} scenes for ${j.sceneSeconds}s`;
+    renderStats(j.state);
     $('#dot').classList.remove('stale');
-    $('#updated').textContent = 'live · ' + new Date(state.fetchedAt).toLocaleTimeString();
+    $('#updated').textContent = 'live · ' + new Date(j.state.fetchedAt).toLocaleTimeString();
   } catch (e) {
     $('#dot').classList.add('stale');
     $('#updated').textContent = 'reconnecting…';
   }
 }
 poll();
-setInterval(poll, 10000);
-
-const backToPrice = (targets) => { targets.forEach((i) => swap(i, `/gif/${i}/${hashes[i]}.gif`)); busy = false; };
-
-// Chart mode: the gate shows the 5-screen CDC chart every CHART_EVERY seconds; mirror that here.
-function showChart() {
-  if (busy || !chart?.hash) return;
-  busy = true;
-  // screens switch one after another, like the real gate receiving them in turn
-  [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => swap(i, `/chart/${i}/${chart.hash}.gif`), i * 250));
-  setTimeout(() => [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => backToPrice([i]), i * 250)), (chart.seconds || 20) * 1000);
-}
-setTimeout(function cycle() {
-  if (chart?.every > 0) { showChart(); setTimeout(cycle, chart.every * 1000); }
-  else setTimeout(cycle, 30000);
-}, 45000);
-
-// Effect demos: play the one-shot animation, then return to the live loop.
-document.querySelectorAll('[data-fx]').forEach((btn) => btn.addEventListener('click', () => {
-  const kind = btn.dataset.fx;
-  if (kind === 'chart') return showChart();
-  if (busy) return;
-  busy = true;
-  const targets = kind === 'block' ? [1] : [3, 4];
-  const ms = kind === 'block' ? 2100 : 1100;
-  const v = Date.now();
-  targets.forEach((i) => swap(i, kind === 'block' ? `/fx/${i}/block.gif?v=${v}` : `/fx/${i}/roll.gif?dir=${kind === 'up' ? 1 : -1}&v=${v}`));
-  setTimeout(() => backToPrice(targets), ms);
-}));
+setInterval(poll, 2000);
 </script>
 </body>
 </html>

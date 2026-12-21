@@ -1,4 +1,4 @@
-// Web server: live preview page, setup page, GIF endpoints, and the pusher that drives the gate.
+// Web server: live preview page, setup page, scene pictures, and the pusher that drives the gate.
 import './log.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import { join, extname } from 'node:path';
 import { exec } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import { ROOT, config, currentSettings, saveSettings } from './config.js';
-import { Engine, toGif } from './engine.js';
+import { Engine, SCENE_LIST } from './engine.js';
 import { startPusher, status } from './pusher.js';
 import { TimesGate } from './divoom.js';
 import { discover, showLcdNumbers } from './identify.js';
@@ -46,26 +46,18 @@ function setupAllowed(req) {
   return ip === '::1' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|f[cd]|fe80:)/i.test(ip);
 }
 
-const fxCache = new Map();
-function fxGif(name, i, dir) {
-  const key = `${name}:${i}:${dir}:${engine.hashes[i]}`;
-  if (!fxCache.has(key)) {
-    if (fxCache.size > 40) fxCache.clear();
-    const spec = engine.specs[i];
-    const anim = name === 'block' ? engine.celebrate(i) : engine.roll(i, String((Number(spec.digit.slice(-1)) + (dir > 0 ? 9 : 1)) % 10), dir);
-    fxCache.set(key, toGif(anim));
-  }
-  return fxCache.get(key);
-}
-
 async function api(req, res, p) {
   if (p === '/api/state') {
     if (!engine.state) await engine.tick();
     return json(res, 200, {
       state: engine.state,
-      screens: engine.hashes,
-      chart: { every: config.chartEverySec, seconds: config.chartSeconds, hash: engine.chartHash() },
-      device: { configured: !!config.divoom.ip, connected: status.connected, mode: status.mode },
+      scene: status.scene,
+      sceneUntil: status.sceneUntil,
+      scenes: config.scenes,
+      allScenes: SCENE_LIST.filter((n) => n !== 'block'),
+      priceSeconds: config.priceSeconds,
+      sceneSeconds: config.sceneSeconds,
+      device: { configured: !!config.divoom.ip, connected: status.connected },
       setup: setupAllowed(req),
     });
   }
@@ -97,8 +89,10 @@ async function api(req, res, p) {
       return json(res, 200, { ok: false, error: e.message });
     }
   }
-  if (p === '/api/setup/chart-now' && req.method === 'POST') {
-    pusher?.showChartNow();
+  if (p === '/api/setup/show-scene' && req.method === 'POST') {
+    const { name } = await readBody(req);
+    if (!SCENE_LIST.includes(name) && name !== 'price') return json(res, 400, { error: 'unknown scene' });
+    pusher?.showScene(name);
     return json(res, 200, { ok: !!pusher });
   }
   return json(res, 404, { error: 'unknown' });
@@ -118,27 +112,13 @@ const server = createServer(async (req, res) => {
       return json(res, 404, { error: 'unknown' });
     }
 
-    // /gif/2.gif  or  /gif/2/<hash>.gif  (hashed URLs are immutable, handy for the device's URL mode)
-    let m = p.match(/^\/(gif|chart)\/([0-4])(?:\/([0-9a-f]+))?\.gif$/);
+    // /scene/price.png, /scene/cdc.png ...: the whole gate as one 640x128 picture
+    const m = p.match(/^\/scene\/([a-z]+)\.png$/);
     if (m) {
       if (!engine.state) await engine.tick();
-      const i = Number(m[2]);
-      const isChart = m[1] === 'chart';
-      const body = isChart ? engine.chartGif(i) : engine.gif(i);
-      if (!body) return send(res, 503, 'not ready', 'text/plain');
-      const current = isChart ? engine.chartHash() : engine.hashes[i];
-      return send(res, 200, body, 'image/gif', {
-        'Cache-Control': m[3] && m[3] === current ? 'public, max-age=86400, immutable' : 'no-cache',
-        'Access-Control-Allow-Origin': '*',
-      });
-    }
-
-    // /fx/4/roll.gif?dir=1   /fx/1/block.gif   one-shot effect previews
-    m = p.match(/^\/fx\/([0-4])\/(roll|block)\.gif$/);
-    if (m) {
-      if (!engine.state) await engine.tick();
-      const dir = url.searchParams.get('dir') === '-1' ? -1 : 1;
-      return send(res, 200, fxGif(m[2], Number(m[1]), dir), 'image/gif', { 'Cache-Control': 'no-cache' });
+      const pic = engine.state && engine.scene(m[1], { stamp: Math.floor(Date.now() / 30_000) });
+      if (!pic) return send(res, 503, 'not ready', 'text/plain');
+      return send(res, 200, pic.canvas.encodeSync('png'), 'image/png', { 'Cache-Control': 'no-cache' });
     }
 
     // static files
