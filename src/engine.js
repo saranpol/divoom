@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { config } from './config.js';
 import { getState, getChartData } from './data.js';
 import { buildScreens, specKey } from './render/screens.js';
-import { renderSteady, renderRoll, renderCelebrate, toGif } from './render/animate.js';
+import { renderSteady, renderStill, renderRoll, renderCelebrate, toGif } from './render/animate.js';
 import { renderChart } from './render/chart.js';
 
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
@@ -44,6 +44,20 @@ export class Engine {
     const e = this.entry(i);
     e.gif ??= toGif(this.steady(i));
     return e.gif;
+  }
+
+  /** Number of footer info pages on screen i. */
+  pageCount(i) {
+    return this.specs[i]?.pages.filter(Boolean).length || 1;
+  }
+
+  /** Still picture of screen i showing info page `page` (JPEG frame). */
+  still(i, page) {
+    const e = this.entry(i);
+    e.stills ??= new Map();
+    const p = page % this.pageCount(i);
+    if (!e.stills.has(p)) e.stills.set(p, renderStill(this.specs[i], p));
+    return e.stills.get(p);
   }
 
   roll(i, fromDigit, dir) {

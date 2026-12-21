@@ -23,6 +23,17 @@ export function renderSteady(spec, { frames = 40, frameMs = 150 } = {}) {
   return { frames: out, frameMs, kind: 'steady' };
 }
 
+/** Phase of the steady loop used for still pictures (glow and shine at a calm moment). */
+export const STILL_T = 0.5;
+
+/** One still picture of a screen, showing footer info page number `page`. */
+export function renderStill(spec, page = 0) {
+  const { canvas, ctx } = newCanvas();
+  const n = spec.pages.filter(Boolean).length || 1;
+  drawFrame(ctx, spec, STILL_T, { pageT: ((page % n) + 0.5) / n });
+  return capture(canvas, ctx);
+}
+
 /**
  * One-shot odometer roll from the old digit to the new one, flashing green (up) or red (down).
  * Ends on a long hold so that if it loops while the steady animation uploads, it barely shows.

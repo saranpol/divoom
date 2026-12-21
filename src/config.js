@@ -22,7 +22,7 @@ const SETTINGS_FILE = join(DATA_DIR, 'settings.json');
 /** Settings the /setup page may change (everything else is env-only). */
 export const EDITABLE = [
   'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'SCREEN_ORDER', 'DIVOOM_BRIGHTNESS', 'DIVOOM_MODE',
-  'PUSH_INTERVAL', 'INFO_REFRESH', 'FRAMES', 'FRAME_MS', 'TRANSITIONS',
+  'PUSH_INTERVAL', 'INFO_REFRESH', 'FRAMES', 'FRAME_MS', 'TRANSITIONS', 'ANIMATION', 'PAGE_SECONDS',
   'CHART_EVERY', 'CHART_SECONDS', 'CHART_DAYS', 'PUBLIC_URL', 'MEMPOOL_API', 'HOST',
 ];
 
@@ -59,8 +59,15 @@ function build(v) {
 
     pushIntervalMs: n('PUSH_INTERVAL', 15) * 1000,
     infoRefreshMs: n('INFO_REFRESH', 60) * 1000, // min gap between re-sends for small-text-only changes
-    frames: Math.min(59, n('FRAMES', 40)), // device limit: PicNum < 60
-    frameMs: n('FRAME_MS', 150),
+    // "still": every screen is one still picture. Updates show at once (no "loading" screen) and
+    //          the gate gets very little data. The digit roll and the info pages are sent as a
+    //          few quick stills in a row.
+    // "loop":  every screen is a looping animation (glow, shine). Each update makes the gate show
+    //          "loading" while the frames upload, and it is much heavier for the device.
+    animation: s('ANIMATION', 'still') === 'loop' ? 'loop' : 'still',
+    pageSeconds: Math.max(3, n('PAGE_SECONDS', 6)), // still mode: time per footer info page
+    frames: Math.min(59, n('FRAMES', 24)), // loop mode; device limit: PicNum < 60
+    frameMs: n('FRAME_MS', 200),
     transitions: s('TRANSITIONS', 'on') !== 'off',
 
     // Chart mode: every CHART_EVERY seconds the price makes way for a 5-screen CDC chart
@@ -68,8 +75,8 @@ function build(v) {
     chartEverySec: n('CHART_EVERY', 300),
     chartSeconds: n('CHART_SECONDS', 20),
     chartDays: Math.max(30, Math.min(400, n('CHART_DAYS', 90))),
-    chartFrames: Math.min(59, n('CHART_FRAMES', 36)),
-    chartFrameMs: n('CHART_FRAME_MS', 140),
+    chartFrames: Math.min(59, n('CHART_FRAMES', 24)),
+    chartFrameMs: n('CHART_FRAME_MS', 200),
 
     mempoolApi: s('MEMPOOL_API', 'https://mempool.space/api').replace(/\/$/, ''),
   };

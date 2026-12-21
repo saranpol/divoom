@@ -114,7 +114,7 @@ sudo docker run -d --name btc-gate --restart unless-stopped -p 8080:8080 -v btc-
 
 - **ล็อก IP ของ Divoom ใน router** (DHCP reservation / Static lease) จะได้ไม่ต้องตั้งค่าใหม่เมื่อ IP เปลี่ยน
 - **ใช้แอป Divoom ต่อได้ตามปกติ** ถ้าเปลี่ยนหน้าจอจากแอป ราคาจะกลับมาเองภายในไม่กี่นาที
-  (โปรแกรมส่งทุกจอใหม่ทุกครั้งที่สลับกราฟ CDC และทุก 10 นาที)
+  (โปรแกรมส่งทุกจอใหม่ทุกครั้งที่สลับกราฟ CDC และทุก 30 นาที)
 - **เปิด Divoom ใหม่:** รอราว 1 นาทีให้เครื่องต่อ cloud ของ Divoom ก่อน ราคาจะกลับมาเอง
 - **คอมต้องเปิดอยู่** ถ้าปิดคอม จอจะค้างที่ภาพสุดท้าย พอเปิดคอมก็ส่งต่อเอง
 - **ดูราคาบนมือถือ:** หน้า Setup → "ใครเปิดหน้าเว็บนี้ได้บ้าง" → เลือก **มือถือ/เครื่องอื่นในบ้านด้วย** แล้วเปิด `http://<IP ของคอม>:8080` จากมือถือ
@@ -127,9 +127,11 @@ sudo docker run -d --name btc-gate --restart unless-stopped -p 8080:8080 -v btc-
 | ค้นหาอัตโนมัติไม่เจอ | คอมต้องต่อ Wi-Fi/LAN วงเดียวกับ Divoom ถ้ายังไม่เจอ ให้พิมพ์ IP เองจากแอป Divoom |
 | ขึ้น `DeviceToken is err` | LocalToken ผิด ให้ดูใหม่ในแอป (ขั้นที่ 1) |
 | ทดสอบแล้วต่อไม่ได้ / timeout | IP ผิดหรือเปลี่ยนไปแล้ว ให้กดค้นหาใหม่ |
+| ขึ้น "loading" ตอนเลขเปลี่ยน | หน้า Setup → แบบการแสดงผล → **ภาพนิ่ง** (ค่าเริ่มต้นตั้งแต่ v1.1.0) |
 | จอค้าง "loading" | Start Menu → Stop BTC Times Gate แล้วเปิด BTC Times Gate ใหม่ |
 | ตัวเลขสลับที่กัน | หน้า Setup → ทดสอบ → เลือกลำดับจอใหม่ |
-| Divoom ช้า หรือรีบูตเอง | หน้า Setup → ขั้นสูง → ลดเฟรมเป็น 24 และอัปเดตทุก 30 วินาที |
+| Divoom ช้า หรือรีบูตเอง | หน้า Setup → แบบการแสดงผล → **ภาพนิ่ง** และตั้งกราฟ CDC ให้ห่างขึ้น |
+| Divoom หลุด Wi-Fi ขึ้นหน้า connecting บ่อย | ต่อกับชื่อ Wi-Fi 2.4GHz, ถ้าใช้ mesh ให้วางใกล้ตัวหลัก, ล็อก IP ใน router, ใช้ adapter 5V 2A ขึ้นไป |
 | หน้า Setup ขึ้นว่าใช้ได้เฉพาะ LAN | ต้องเปิดจากเครื่องในบ้าน ไม่ใช่ผ่าน internet |
 
 ## ถอนการติดตั้ง
@@ -180,4 +182,4 @@ Open `http://<device IP>:8080/setup`. On Synology use Container Manager with ima
 3. **Test**: each screen shows 0-4. Set the **screen order** to what you see, left to right
 4. **Save**. The price appears within seconds.
 
-Tips: reserve the gate's IP in your router; keep using the Divoom app as usual (the price comes back within minutes); after the gate powers on, give it a minute.
+Tips: keep **Display style = Still pictures** (no "loading", light on the device); if the gate keeps dropping off Wi-Fi, join it to a 2.4 GHz network and keep it close to the main mesh node; reserve the gate's IP in your router; keep using the Divoom app as usual (the price comes back within minutes); after the gate powers on, give it a minute.

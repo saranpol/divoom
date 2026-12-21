@@ -94,6 +94,11 @@
         <div><label data-t="chartSec">โชว์กราฟกี่วินาที</label><input id="CHART_SECONDS" inputmode="numeric"></div>
         <div><label data-t="chartDays">กราฟย้อนหลังกี่วัน</label><input id="CHART_DAYS" inputmode="numeric"></div>
       </div>
+      <label data-t="anim">แบบการแสดงผล</label>
+      <select id="ANIMATION">
+        <option value="still" data-t="animStill">ภาพนิ่ง: เปลี่ยนเลขทันที ไม่ขึ้น loading เบาเครื่อง (แนะนำ)</option>
+        <option value="loop" data-t="animLoop">แอนิเมชันวนลูป: มีแสงวิ่ง แต่ขึ้น loading ทุกครั้งที่เลขเปลี่ยน และเครื่องทำงานหนัก</option>
+      </select>
       <div class="row">
         <div><label data-t="fx">เอฟเฟกต์ตัวเลขหมุน / block ใหม่</label>
           <select id="TRANSITIONS"><option value="on">On</option><option value="off">Off</option></select></div>
@@ -138,6 +143,7 @@ const T = {
     chartDays: 'Chart history (days)', fx: 'Digit roll / new-block effects', interval: 'Update every (seconds)', adv2: 'Advanced',
     frames: 'Frames per loop (fewer = lighter, max 59)', info: 'Min seconds between small-text updates',
     mempool: 'mempool API (point it at your own node, e.g. Umbrel)', save: '💾 Save and start', chartNow: '📈 Show chart now',
+    anim: 'Display style', animStill: 'Still pictures: digits change instantly, no "loading", light on the device (recommended)', animLoop: 'Looping animation: moving shine, but shows "loading" on every change and works the device hard',
     host: 'Who can open these pages', hostLocal: 'Only this computer (recommended, no firewall prompt)', hostLan: 'Phones and other devices at home too (Windows asks once)',
     preview: 'Open preview →', foot: 'Everything runs on your own computer. No account, no fees. Data: mempool.space, Coinbase/Kraken/Bitstamp, bitnodes.io',
   },
@@ -162,7 +168,7 @@ const M = (k) => msgs[lang][k];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
-const fields = ['HOST', 'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'DIVOOM_BRIGHTNESS', 'CHART_SECONDS', 'CHART_DAYS', 'TRANSITIONS', 'PUSH_INTERVAL', 'FRAMES', 'INFO_REFRESH', 'MEMPOOL_API'];
+const fields = ['HOST', 'DIVOOM_IP', 'DIVOOM_TOKEN', 'DIVOOM_PORT', 'DIVOOM_PATH', 'DIVOOM_BRIGHTNESS', 'CHART_SECONDS', 'CHART_DAYS', 'TRANSITIONS', 'ANIMATION', 'PUSH_INTERVAL', 'FRAMES', 'INFO_REFRESH', 'MEMPOOL_API'];
 
 // screen order selectors
 const orderEl = $('order');
@@ -182,6 +188,7 @@ function fill(s) {
   if (!s.CHART_DAYS) $('CHART_DAYS').value = 90;
   if (!s.PUSH_INTERVAL) $('PUSH_INTERVAL').value = 15;
   if (!s.TRANSITIONS) $('TRANSITIONS').value = 'on';
+  if (!s.ANIMATION) $('ANIMATION').value = 'still';
   if (!s.HOST) $('HOST').value = '127.0.0.1';
   (s.SCREEN_ORDER || '0,1,2,3,4').split(',').forEach((v, i) => orderSelects[i] && (orderSelects[i].value = v.trim()));
 }

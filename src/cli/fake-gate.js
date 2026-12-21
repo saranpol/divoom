@@ -44,6 +44,14 @@ function handle(cmd) {
       }
       return { error_code: 0 };
     }
+    case 'Draw/CommandList': {
+      if (!Array.isArray(cmd.CommandList)) return { error_code: 'Request data illegal json' };
+      for (const c of cmd.CommandList) {
+        const r = handle({ ...c, LocalToken: TOKEN });
+        if (r.error_code !== 0) return r;
+      }
+      return { error_code: 0 };
+    }
     case 'Device/PlayGif':
       console.log(`  LCD ${cmd.LcdArray.indexOf(1)} <- download ${cmd.FileName}`);
       return { error_code: 0 };
